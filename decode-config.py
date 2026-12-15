@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 METADATA = {
-    'VERSION': '16.0.0.7',
+    'VERSION': '16.0.0.8',
     'DESCRIPTION': 'Backup/restore and decode configuration tool for Tasmota',
     'CLASSIFIER': 'Development Status :: 4 - Beta',
     'URL': 'https://github.com/tasmota/decode-config',
@@ -3906,7 +3906,10 @@ SETTING_16_0_0_7['sbflag1'][1].update({
         'range_extender_no_eth':    (HARDWARE.ESP,   '<L', (0xFA0,1,16), (None, '0 <= $ <= 1',                  ('Wifi',        '"RgxEthernet {}".format($)')) ),
                                     })
 # ======================================================================
+SETTING_16_0_0_8 = copy.copy(SETTING_16_0_0_7)
+# ======================================================================
 SETTINGS = [
+            (0x10000008,0x1000, SETTING_16_0_0_8),
             (0x10000007,0x1000, SETTING_16_0_0_7),
             (0x10000005,0x1000, SETTING_16_0_0_5),
             (0x10000004,0x1000, SETTING_16_0_0_4),
