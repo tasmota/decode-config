@@ -1025,6 +1025,7 @@ These Tasmota commands are unsupported and not implemented in **decode-config**
   |                | IPAddress<x\>               |                        |             |
   |                | Password<x\>                |                        |             |
   |                | RgxAddress                  |                        |             |
+  |                | RgxEthernet                 |                        |             |
   |                | RgxNAPT                     |                        |             |
   |                | RgxPassword                 |                        |             |
   |                | RgxSsid                     |                        |             |
