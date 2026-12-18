@@ -146,6 +146,7 @@ try:
     import re
     import itertools
     import json
+    import math
     import argparse
     import configargparse
     import requests
@@ -280,7 +281,7 @@ EXIT_CODE = 0
 # 'encode'          binary - raw (XOR encoded) configuration data incl. possible file tar header and files
 # 'decode'          binary - encoded configuration data (without tar header/files)
 # 'header'          binary - raw config file tar file header if any, otherwise None
-# 'settings'        map    - appended setting files: filename and binary filedata
+# 'settings'        map    - appended setting files: filename and decoded (see '/.drvsetNNN' definitions in SETTING_x) or base64 file data
 # 'info'            map    - info about device and used configuration data template
 #   'hardware'          int - ESP hardware type (see class Hardware.ESPxx const)
 #   'version'           int - Tasmota version
@@ -413,6 +414,13 @@ based on this dictionary.
                         as using the constant above.
 
 
+        Setting files (appended to the 4096 bytes config data)
+
+            A <name> starting with '/' defines a Tasmota filesystem setting file (e.g. '/.drvset003'), the <format> is a dict
+            of the struct members. The member <baseaddr> are relative to the file start (the crc32 at 0x000 is
+            recalculated on restore, the member needs the converter (False, False)). The definitions are historized with
+            the SETTING_x like the config data. The file is only decoded if its size matches the struct size of the SETTING_x.
+
         Common definitions
 
         <function>: <functionname> | <string> | None
@@ -460,6 +468,21 @@ based on this dictionary.
 # ----------------------------------------------------------------------
 # Settings helper
 # ----------------------------------------------------------------------
+def float32read(value):
+    """
+    Float32 read helper: shortest float representation which survives the conversion back to float32
+    """
+    try:
+        raw = struct.pack('<f', value)
+        if math.isfinite(value):
+            for precision in range(1, 10):
+                short = float(f"{value:.{precision}g}")
+                if struct.pack('<f', short) == raw:
+                    return short
+    except (struct.error, OverflowError, TypeError):
+        pass
+    return value
+
 def passwordread(value):
     """
     Password read helper
@@ -2957,6 +2980,102 @@ SETTING_13_0_0_1['flag6'][1].update ({
 SETTING_13_0_0_2 = copy.deepcopy(SETTING_13_0_0_1)
 SETTING_13_0_0_2.update             ({
     'battery_level_percent':        (HARDWARE.ESP,   'B',   0x73A,       (None, '0 <= $ <= 101',                ('Zigbee',      '"BatteryPercentage {}".format($)')) ),
+    # Tasmota driver setting files (filesystem), appended to the config data
+    # xdrv_03_esp32_energy.ino tEnergySettings (XDRV_03_VERSION 0x0102), file /.drvset003 appended to the config data
+    '/.drvset003':              (HARDWARE.ESP32, {
+        'crc32':                    (HARDWARE.ESP32, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'energy_kWhdoy':            (HARDWARE.ESP32, '<H',  0x006, (None, None, (VIRTUAL, None))),
+        'energy_kWhtotal_time':     (HARDWARE.ESP32, '<L',  0x008, (None, None, (VIRTUAL, None))),
+        'flag':                     (HARDWARE.ESP32, '<H',  0x00C, (None, None, (VIRTUAL, None))),
+        'gui_display':              (HARDWARE.ESP32, 'B',   0x00E, (None, None, (VIRTUAL, None))),
+        'gui_cols':                 (HARDWARE.ESP32, 'B',   0x00F, (None, None, (VIRTUAL, None))),
+        'spare32_1':                (HARDWARE.ESP32, '<L',  0x010, (None, None, (VIRTUAL, None))),
+        'spare32_2':                (HARDWARE.ESP32, '<L',  0x014, (None, None, (VIRTUAL, None))),
+        'spare32_3':                (HARDWARE.ESP32, '<L',  0x018, (None, None, (VIRTUAL, None))),
+        'spare32_4':                (HARDWARE.ESP32, '<L',  0x01C, (None, None, (VIRTUAL, None))),
+        'power_calibration':        (HARDWARE.ESP32, '<L',  0x020, ([8], None, (VIRTUAL, None))),
+        'voltage_calibration':      (HARDWARE.ESP32, '<L',  0x040, ([8], None, (VIRTUAL, None))),
+        'current_calibration':      (HARDWARE.ESP32, '<L',  0x060, ([8], None, (VIRTUAL, None))),
+        'frequency_calibration':    (HARDWARE.ESP32, '<L',  0x080, ([8], None, (VIRTUAL, None))),
+        'energy_today_kWh':         (HARDWARE.ESP32, '<f',  0x0A0, ([8], None, (VIRTUAL, None)), float32read),
+        'energy_yesterday_kWh':     (HARDWARE.ESP32, '<f',  0x0C0, ([8], None, (VIRTUAL, None)), float32read),
+        'energy_total_kWh':         (HARDWARE.ESP32, '<f',  0x0E0, ([8], None, (VIRTUAL, None)), float32read),
+        'energy_export_kWh':        (HARDWARE.ESP32, '<f',  0x100, ([8], None, (VIRTUAL, None)), float32read),
+        'power_delta':              (HARDWARE.ESP32, '<H',  0x120, ([8], None, (VIRTUAL, None))),
+        'tariff':                   (HARDWARE.ESP32, '<H',  0x130, ([4, 2], None, (VIRTUAL, None))),
+        'energy_usage':             (HARDWARE.ESP32, {
+            'usage_total_kWh':          (HARDWARE.ESP32, '<f',  0x140, ([4], None, (VIRTUAL, None)), float32read),
+            'return_total_kWh':         (HARDWARE.ESP32, '<f',  0x150, ([4], None, (VIRTUAL, None)), float32read),
+            'last_return_total_kWh':    (HARDWARE.ESP32, '<f',  0x160, (None, None, (VIRTUAL, None)), float32read),
+            'last_usage_total_kWh':     (HARDWARE.ESP32, '<f',  0x164, (None, None, (VIRTUAL, None)), float32read),
+                                    }, 0x140, (None, None, (VIRTUAL, None)), (None, None) ),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
+    # xdrv_27_esp32_shutter.ino SHUTTERSETTINGS (SHUTTER_VERSION 0x0101), file /.drvset027 appended to the config data
+    '/.drvset027':              (HARDWARE.ESP32, {
+        'crc32':                    (HARDWARE.ESP32, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'spare':                    (HARDWARE.ESP32, '<H',  0x006, (None, None, (VIRTUAL, None))),
+        'shutter_accuracy':         (HARDWARE.ESP32, 'B',   0x008, (None, None, (VIRTUAL, None))),
+        'shutter_mode':             (HARDWARE.ESP32, 'B',   0x009, (None, None, (VIRTUAL, None))),
+        'shutter_motorstop':        (HARDWARE.ESP32, '<H',  0x00A, (None, None, (VIRTUAL, None))),
+        'open_velocity_max':        (HARDWARE.ESP32, '<H',  0x00C, (None, None, (VIRTUAL, None))),
+        'shutter_tilt_config':      (HARDWARE.ESP32, 'b',   0x00E, ([5, 16], None, (VIRTUAL, None))),
+        'shutter_tilt_pos':         (HARDWARE.ESP32, 'b',   0x05E, ([16], None, (VIRTUAL, None))),
+        'shutter_opentime':         (HARDWARE.ESP32, '<H',  0x06E, ([16], None, (VIRTUAL, None))),
+        'shutter_closetime':        (HARDWARE.ESP32, '<H',  0x08E, ([16], None, (VIRTUAL, None))),
+        'shuttercoeff':             (HARDWARE.ESP32, '<h',  0x0AE, ([5, 16], None, (VIRTUAL, None))),
+        'shutter_options':          (HARDWARE.ESP32, 'B',   0x14E, ([16], None, (VIRTUAL, None))),
+        'shutter_set50percent':     (HARDWARE.ESP32, 'B',   0x15E, ([16], None, (VIRTUAL, None))),
+        'shutter_position':         (HARDWARE.ESP32, 'B',   0x16E, ([16], None, (VIRTUAL, None))),
+        'shutter_startrelay':       (HARDWARE.ESP32, 'B',   0x17E, ([16], None, (VIRTUAL, None))),
+        'shutter_motordelay':       (HARDWARE.ESP32, 'B',   0x18E, ([16], None, (VIRTUAL, None))),
+        'shutter_pwmrange':         (HARDWARE.ESP32, '<H',  0x19E, ([2, 16], None, (VIRTUAL, None))),
+        'shutter_button_old':       (HARDWARE.ESP32, {
+            'enabled':                  (HARDWARE.ESP32, 'B',   0x1DE, (None, None, (VIRTUAL, None))),
+            'mqtt_all':                 (HARDWARE.ESP32, 'B',   0x1DF, (None, None, (VIRTUAL, None))),
+            'shutter_number':           (HARDWARE.ESP32, 'B',   0x1E0, (None, None, (VIRTUAL, None))),
+            'position':                 (HARDWARE.ESP32, {
+                'pos':                      (HARDWARE.ESP32, 'b',   0x1E1, (None, None, (VIRTUAL, None))),
+                'tilt':                     (HARDWARE.ESP32, 'b',   0x1E2, (None, None, (VIRTUAL, None))),
+                'mqtt_broadcast':           (HARDWARE.ESP32, 'B',   0x1E3, (None, None, (VIRTUAL, None))),
+                                        }, 0x1E1, ([4], None, (VIRTUAL, None)), (None, None) ),
+                                    }, 0x1DE, ([32], None, (VIRTUAL, None)), (None, None) ),
+        'shutter_button':           (HARDWARE.ESP32, {
+            'enabled':                  (HARDWARE.ESP32, 'B',   0x3BE, (None, None, (VIRTUAL, None))),
+            'mqtt_all':                 (HARDWARE.ESP32, 'B',   0x3BF, (None, None, (VIRTUAL, None))),
+            'shutter_number':           (HARDWARE.ESP32, 'B',   0x3C0, (None, None, (VIRTUAL, None))),
+            'position':                 (HARDWARE.ESP32, {
+                'pos':                      (HARDWARE.ESP32, 'b',   0x3C1, (None, None, (VIRTUAL, None))),
+                'tilt':                     (HARDWARE.ESP32, 'b',   0x3C2, (None, None, (VIRTUAL, None))),
+                'mqtt_broadcast':           (HARDWARE.ESP32, 'B',   0x3C3, (None, None, (VIRTUAL, None))),
+                'pos_incrdecr':             (HARDWARE.ESP32, 'b',   0x3C4, (None, None, (VIRTUAL, None))),
+                'tilt_incrdecr':            (HARDWARE.ESP32, 'b',   0x3C5, (None, None, (VIRTUAL, None))),
+                                        }, 0x3C1, ([4], None, (VIRTUAL, None)), (None, None) ),
+                                    }, 0x3BE, ([32], None, (VIRTUAL, None)), (None, None) ),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
+    # xdrv_86_esp32_sonoff_spm.ino tSspmSettings (XDRV_86_VERSION 0x0104), file /.drvset086 appended to the config data
+    '/.drvset086':              (HARDWARE.ESP32, {
+        'crc32':                    (HARDWARE.ESP32, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'flag':                     (HARDWARE.ESP32, {
+            'dump':                 (HARDWARE.ESP32, '<H', (0x006,1,0), (None, None, (VIRTUAL, None))),
+            'display':              (HARDWARE.ESP32, '<H', (0x006,2,1), (None, None, (VIRTUAL, None))),
+                                    }, 0x006, (None, None, (VIRTUAL, None)), (None, None) ),
+        'module_map':               (HARDWARE.ESP32, '<H',  0x008, ([32], None, (VIRTUAL, None))),
+        'energy_total':             (HARDWARE.ESP32, '<f',  0x048, ([32, 4], None, (VIRTUAL, None)), float32read),
+        'energy_yesterday':         (HARDWARE.ESP32, '<f',  0x248, ([32, 4], None, (VIRTUAL, None)), float32read),
+        'simulate_count':           (HARDWARE.ESP32, '<L',  0x448, (None, None, (VIRTUAL, None))),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
+    # xdrv_87_esp32_sonoff_tm1621.ino tXdrv87Settings (XDRV_87_VERSION 0x0104), file /.drvset087 appended to the config data
+    '/.drvset087':              (HARDWARE.ESP32, {
+        'crc32':                    (HARDWARE.ESP32, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'rotate':                   (HARDWARE.ESP32, 'B',   0x006, (None, None, (VIRTUAL, None))),
+        'spare':                    (HARDWARE.ESP32, 'B',   0x007, (None, None, (VIRTUAL, None))),
+        'line':                     (HARDWARE.ESP32, 'B',   0x008, ([2, 8], None, (VIRTUAL, None))),
+        'unit':                     (HARDWARE.ESP32, 'B',   0x018, ([2, 8], None, (VIRTUAL, None))),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
                                     })
 # ======================================================================
 SETTING_13_1_0_1 = copy.deepcopy(SETTING_13_0_0_2)
@@ -3000,7 +3119,23 @@ SETTING_13_2_0_1['flag6'][1].update ({
         'neopool_outputsensitive':  (HARDWARE.ESP,   '<L', (0xF74,1,11), (None, None,                           ('SetOption',   '"SO157 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_13_2_0_3 = copy.deepcopy(SETTING_13_2_0_1)
+SETTING_13_2_0_2 = copy.deepcopy(SETTING_13_2_0_1)
+SETTING_13_2_0_2.update             ({
+    # xsns_83_neopool.ino NeoPool settings (NEOPOOL_SETTING_VERSION 0x0100), file /.snsset083 (not part of the Tasmota backup)
+    '/.snsset083':              (HARDWARE.ESP, {
+        'crc32':                    (HARDWARE.ESP, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'resolution':               (HARDWARE.ESP, {
+            'ph':                   (HARDWARE.ESP, '<H', (0x006,2,0), (None, None, (VIRTUAL, None))),
+            'cl':                   (HARDWARE.ESP, '<H', (0x006,2,2), (None, None, (VIRTUAL, None))),
+            'ion':                  (HARDWARE.ESP, '<H', (0x006,2,4), (None, None, (VIRTUAL, None))),
+                                    }, 0x006, (None, None, (VIRTUAL, None)), (None, None) ),
+        'result':                   (HARDWARE.ESP, 'B',   0x008, (None, None, (VIRTUAL, None))),
+        'npteleperiod':             (HARDWARE.ESP, '<H',  0x00A, (None, None, (VIRTUAL, None))),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
+                                    })
+# ======================================================================
+SETTING_13_2_0_3 = copy.deepcopy(SETTING_13_2_0_2)
 SETTING_13_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()    # SET_MAX
 SETTING_13_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
 SETTING_13_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP82)].pop()  # SET_MAX
@@ -3028,7 +3163,23 @@ SETTING_13_3_0_5['flag6'][1].update ({
         'counter_both_edges':       (HARDWARE.ESP,   '<L', (0xF74,1,13), (None, None,                           ('SetOption',   '"SO159 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_13_4_0_4 = copy.copy(SETTING_13_3_0_5)
+SETTING_13_4_0_1 = copy.deepcopy(SETTING_13_3_0_5)
+SETTING_13_4_0_1.update             ({
+    # xsns_114_amsx915.ino amsx915data_t (AMSX915_VERSION 0x0100), file /.snsset114 (not part of the Tasmota backup)
+    '/.snsset114':              (HARDWARE.ESP, {
+        'crc32':                    (HARDWARE.ESP, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'pmin':                     (HARDWARE.ESP, '<h',  0x006, (None, None, (VIRTUAL, None))),
+        'pmax':                     (HARDWARE.ESP, '<h',  0x008, (None, None, (VIRTUAL, None))),
+        'pressure':                 (HARDWARE.ESP, '<f',  0x00C, (None, None, (VIRTUAL, None)), float32read),
+        'temperature':              (HARDWARE.ESP, '<f',  0x010, (None, None, (VIRTUAL, None)), float32read),
+        'sensor_present':           (HARDWARE.ESP, 'B',   0x014, (None, None, (VIRTUAL, None))),
+        'meas_valid':               (HARDWARE.ESP, 'B',   0x015, (None, None, (VIRTUAL, None))),
+        'cnt':                      (HARDWARE.ESP, 'B',   0x016, (None, None, (VIRTUAL, None))),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
+                                    })
+# ======================================================================
+SETTING_13_4_0_4 = copy.copy(SETTING_13_4_0_1)
 SETTING_13_4_0_4.update             ({
      'power_lock':                  (HARDWARE.ESP,   '<L',  0xF9C,       (None, None,                           ('Control',     '"PowerLock0 0" if 0==int($) else "PowerLock0 1" if 0xffffffff==int($) else list("PowerLock{} {}".format(i+1, (int($)>>i & 1) ) for i in range(0, 32))')) ),
                                     })
@@ -3066,8 +3217,71 @@ SETTING_14_1_0_3 = copy.copy(SETTING_14_1_0_2)
 SETTING_14_1_0_3.pop('energy_max_power_safe_limit',None)
 SETTING_14_1_0_3.pop('energy_max_power_safe_limit_hold',None)
 SETTING_14_1_0_3.pop('energy_max_power_safe_limit_window',None)
+SETTING_14_1_0_3.update             ({
+    # xdrv_03_esp32_energy.ino tEnergySettings (XDRV_03_VERSION 0x0102) with phase[], file /.drvset003 appended to the config data
+    '/.drvset003':              (HARDWARE.ESP32, {
+        'crc32':                    (HARDWARE.ESP32, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'energy_kWhdoy':            (HARDWARE.ESP32, '<H',  0x006, (None, None, (VIRTUAL, None))),
+        'energy_kWhtotal_time':     (HARDWARE.ESP32, '<L',  0x008, (None, None, (VIRTUAL, None))),
+        'flag':                     (HARDWARE.ESP32, '<H',  0x00C, (None, None, (VIRTUAL, None))),
+        'gui_display':              (HARDWARE.ESP32, 'B',   0x00E, (None, None, (VIRTUAL, None))),
+        'gui_cols':                 (HARDWARE.ESP32, 'B',   0x00F, (None, None, (VIRTUAL, None))),
+        'spare32_1':                (HARDWARE.ESP32, '<L',  0x010, (None, None, (VIRTUAL, None))),
+        'spare32_2':                (HARDWARE.ESP32, '<L',  0x014, (None, None, (VIRTUAL, None))),
+        'spare32_3':                (HARDWARE.ESP32, '<L',  0x018, (None, None, (VIRTUAL, None))),
+        'spare32_4':                (HARDWARE.ESP32, '<L',  0x01C, (None, None, (VIRTUAL, None))),
+        'power_calibration':        (HARDWARE.ESP32, '<L',  0x020, ([8], None, (VIRTUAL, None))),
+        'voltage_calibration':      (HARDWARE.ESP32, '<L',  0x040, ([8], None, (VIRTUAL, None))),
+        'current_calibration':      (HARDWARE.ESP32, '<L',  0x060, ([8], None, (VIRTUAL, None))),
+        'frequency_calibration':    (HARDWARE.ESP32, '<L',  0x080, ([8], None, (VIRTUAL, None))),
+        'energy_today_kWh':         (HARDWARE.ESP32, '<f',  0x0A0, ([8], None, (VIRTUAL, None)), float32read),
+        'energy_yesterday_kWh':     (HARDWARE.ESP32, '<f',  0x0C0, ([8], None, (VIRTUAL, None)), float32read),
+        'energy_total_kWh':         (HARDWARE.ESP32, '<f',  0x0E0, ([8], None, (VIRTUAL, None)), float32read),
+        'energy_export_kWh':        (HARDWARE.ESP32, '<f',  0x100, ([8], None, (VIRTUAL, None)), float32read),
+        'power_delta':              (HARDWARE.ESP32, '<H',  0x120, ([8], None, (VIRTUAL, None))),
+        'tariff':                   (HARDWARE.ESP32, '<H',  0x130, ([4, 2], None, (VIRTUAL, None))),
+        'energy_usage':             (HARDWARE.ESP32, {
+            'usage_total_kWh':          (HARDWARE.ESP32, '<f',  0x140, ([4], None, (VIRTUAL, None)), float32read),
+            'return_total_kWh':         (HARDWARE.ESP32, '<f',  0x150, ([4], None, (VIRTUAL, None)), float32read),
+            'last_return_total_kWh':    (HARDWARE.ESP32, '<f',  0x160, (None, None, (VIRTUAL, None)), float32read),
+            'last_usage_total_kWh':     (HARDWARE.ESP32, '<f',  0x164, (None, None, (VIRTUAL, None)), float32read),
+                                    }, 0x140, (None, None, (VIRTUAL, None)), (None, None) ),
+        'phase':                    (HARDWARE.ESP32, {
+            'min_voltage':              (HARDWARE.ESP32, '<H',  0x168, (None, None, (VIRTUAL, None))),
+            'max_voltage':              (HARDWARE.ESP32, '<H',  0x16A, (None, None, (VIRTUAL, None))),
+            'min_current':              (HARDWARE.ESP32, '<H',  0x16C, (None, None, (VIRTUAL, None))),
+            'max_current':              (HARDWARE.ESP32, '<H',  0x16E, (None, None, (VIRTUAL, None))),
+            'min_power':                (HARDWARE.ESP32, '<H',  0x170, (None, None, (VIRTUAL, None))),
+            'max_power':                (HARDWARE.ESP32, '<H',  0x172, (None, None, (VIRTUAL, None))),
+            'max_power_limit':          (HARDWARE.ESP32, '<H',  0x174, (None, None, (VIRTUAL, None))),
+            'max_power_limit_hold':     (HARDWARE.ESP32, '<H',  0x176, (None, None, (VIRTUAL, None))),
+            'max_power_limit_window':   (HARDWARE.ESP32, '<H',  0x178, (None, None, (VIRTUAL, None))),
+            'max_energy':               (HARDWARE.ESP32, '<H',  0x17A, (None, None, (VIRTUAL, None))),
+            'max_energy_start':         (HARDWARE.ESP32, '<H',  0x17C, (None, None, (VIRTUAL, None))),
+                                    }, 0x168, ([8], None, (VIRTUAL, None)), (None, None) ),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
+                                    })
 # ======================================================================
-SETTING_14_2_0_3 = copy.deepcopy(SETTING_14_1_0_3)
+SETTING_14_1_0_4 = copy.deepcopy(SETTING_14_1_0_3)
+SETTING_14_1_0_4.update             ({
+    # xsns_83_neopool.ino TNeoPoolSettings (NEOPOOL_SETTING_VERSION 0x0100), file /.snsset083 (not part of the Tasmota backup)
+    '/.snsset083':              (HARDWARE.ESP, {
+        'crc32':                    (HARDWARE.ESP, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
+        'version':                  (HARDWARE.ESP, '<H',  0x004, (None, None, (VIRTUAL, None))),
+        'flags':                    (HARDWARE.ESP, {
+            'ph':                   (HARDWARE.ESP, '<H', (0x006,2,0), (None, None, (VIRTUAL, None))),
+            'cl':                   (HARDWARE.ESP, '<H', (0x006,2,2), (None, None, (VIRTUAL, None))),
+            'ion':                  (HARDWARE.ESP, '<H', (0x006,2,4), (None, None, (VIRTUAL, None))),
+            'range_check':          (HARDWARE.ESP, '<H', (0x006,1,6), (None, None, (VIRTUAL, None))),
+            'conn_stat':            (HARDWARE.ESP, '<H', (0x006,1,7), (None, None, (VIRTUAL, None))),
+                                    }, 0x006, (None, None, (VIRTUAL, None)), (None, None) ),
+        'result':                   (HARDWARE.ESP, 'B',   0x008, (None, None, (VIRTUAL, None))),
+        'npteleperiod':             (HARDWARE.ESP, '<H',  0x00A, (None, None, (VIRTUAL, None))),
+                                },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
+                                    })
+# ======================================================================
+SETTING_14_2_0_3 = copy.deepcopy(SETTING_14_1_0_4)
 SETTING_14_2_0_3['flag3'][1].pop('tuya_dimmer_min_limit',None)
 SETTING_14_2_0_3['flag3'][1].update  ({
         'sb_receive_invert':        (HARDWARE.ESP,   '<L', (0x3A0,1,19), (None, None,                           ('SetOption',   '"SO69 {}".format($)')) ),
@@ -3719,14 +3933,17 @@ SETTINGS = [
             (0x0E020006,0x1000, SETTING_14_2_0_6),
             (0x0E020004,0x1000, SETTING_14_2_0_4),
             (0x0E020003,0x1000, SETTING_14_2_0_3),
+            (0x0E010004,0x1000, SETTING_14_1_0_4),
             (0x0E010003,0x1000, SETTING_14_1_0_3),
             (0x0E010002,0x1000, SETTING_14_1_0_2),
             (0x0E000004,0x1000, SETTING_14_0_0_4),
             (0x0E000002,0x1000, SETTING_14_0_0_2),
             (0x0D040004,0x1000, SETTING_13_4_0_4),
+            (0x0D040001,0x1000, SETTING_13_4_0_1),
             (0x0D030005,0x1000, SETTING_13_3_0_5),
             (0x0D030002,0x1000, SETTING_13_3_0_2),
             (0x0D020003,0x1000, SETTING_13_2_0_3),
+            (0x0D020002,0x1000, SETTING_13_2_0_2),
             (0x0D020001,0x1000, SETTING_13_2_0_1),
             (0x0D010004,0x1000, SETTING_13_1_0_4),
             (0x0D010002,0x1000, SETTING_13_1_0_2),
@@ -6066,7 +6283,7 @@ def get_fieldlength(fielddef):
         for _ in range(0, arraydef[0]):
             subfielddef = get_subfielddef(fielddef)
             if len(arraydef) > 1:
-                length += get_fieldlength((hardware, format_, addrdef, subfielddef))
+                length += get_fieldlength(subfielddef)
             # single array
             else:
                 length += get_fieldlength((hardware, format_, addrdef, None))
@@ -6166,7 +6383,10 @@ def get_fieldvalue(fieldname, fielddef, dobj, addr, idxoffset=0):
     unpackedvalue = struct.unpack_from(format_, dobj, addr)
     _, bitsize = get_formattype(format_)
 
-    if format_[-1:].lower() not in ['s', 'p']:
+    if format_[-1:] in ['f', 'd']:
+        # floating point values must not be handled as integer
+        value_ = unpackedvalue[0]
+    elif format_[-1:].lower() not in ['s', 'p']:
         for val in unpackedvalue:
             value_ <<= bitsize
             value_ = value_ + val
@@ -6310,7 +6530,7 @@ def get_field(dobj, config_version, fieldname, fielddef, raw=False, addroffset=0
     """
     valuemapping = None
 
-    if fieldname == SETTINGVAR:
+    if fieldname == SETTINGVAR or str(fieldname).startswith('/'):    # '/' = setting file definition
         return valuemapping
 
     # get field definition
@@ -6400,7 +6620,7 @@ def set_field(dobj, config_version, fieldname, fielddef, restoremapping, addroff
     # cast unicode
     fieldname = str(fieldname)
 
-    if fieldname == SETTINGVAR:
+    if fieldname == SETTINGVAR or fieldname.startswith('/'):    # '/' = setting file definition
         return dobj
 
     hardware, format_, baseaddr, bits, bitshift, strindex, arraydef, group, writeconverter = get_fielddef(fielddef, fields='hardware, format_, baseaddr, bits, bitshift, strindex, arraydef, group, writeconverter')
@@ -6755,15 +6975,118 @@ def config_settings_size(config):
     """
     return struct.unpack_from('<H', config['encode'][0:16], 14)[0] - 16
 
-def setting2mapping(obj):
+# Tasmota driver/sensor setting files (stored in the Tasmota filesystem and appended to the 4096 bytes config).
+# The file structures are defined in the SETTING_x dicts like the config data itself (key = filename, e.g. '/.drvset003',
+# format = dict of the struct members with addresses relative to the file start). See SETTING_13_0_0_2 and following.
+# Each file is a C struct starting with 'uint32_t crc32' (CRC over the remaining bytes) and 'uint16_t version';
+# the crc32 is recalculated on restore. A file is only decoded if its size matches the struct size of the used SETTING.
+TASM_FILE_JSON_DRIVER = '/.drvset000'    # xdrv_50_filesystem: plain JSON text file, not a struct
+
+def get_cfgcrc32(data):
     """
-    Decodes binary setting files data to mappings dict
+    Return Tasmota GetCfgCrc32() of binary data (used for the setting files)
+
+    @param data: bytes-like
+    @return: 4 byte unsigned integer crc value
+    """
+    crc = 0
+    for byte_ in data:
+        crc ^= byte_
+        for _ in range(0, 8):
+            crc = (crc >> 1) ^ (-int(crc & 1) & 0xEDB88320)
+
+    return ~crc & 0xffffffff
+
+def settingfile_fielddef(config, filename):
+    """
+    Get the members definition of a setting file
+
+    @return:
+        (dict of members, struct size) or (None, 0) if file is not defined for the used config
+    """
+    try:
+        fielddef = config['info']['template'].get(filename, None)
+        if fielddef is not None:
+            hardware, members = get_fielddef(fielddef, fields='hardware, format_')
+            if isinstance(members, dict) and HARDWARE.match(hardware, config['info']['hardware']):
+                size = 0
+                for member in members.values():
+                    size = max(size, get_fielddef(member, fields='baseaddr') + get_fieldlength(member))
+                return members, size
+    except (KeyError, TypeError, AttributeError, SyntaxError):
+        pass
+    return None, 0
+
+def settingfile_decode(config, members, raw):
+    """
+    Decode binary setting file data using the members definition
+    """
+    result = {}
+    for name, member in members.items():
+        value = get_field(raw, config['info']['hardware'], name, member, ignoregroup=True)
+        if value is not None:
+            result[name] = value
+    return result
+
+def drvfile2json(config, filename, raw):
+    """
+    Decode a setting file to JSON compatible data
+
+    @return:
+        decoded data (dict) or the base64 encoded raw data if the file can not be decoded
+    """
+    try:
+        if TASM_FILE_JSON_DRIVER == filename:
+            obj = json.loads(bytes(raw).decode(STR_CODING))
+            if isinstance(obj, dict):
+                return obj
+        else:
+            members, size = settingfile_fielddef(config, filename)
+            if members is not None and size <= len(raw) <= size + 3:      # up to 3 bytes alignment padding
+                return settingfile_decode(config, members, raw)
+    except (ValueError, TypeError, struct.error, IndexError):
+        pass
+    return base64.b64encode(raw).decode(STR_CODING)
+
+def json2drvfile(config, filename, data, base):
+    """
+    Encode JSON data into a setting file
+
+    @param base: existing binary file data or None
+    @return:
+        binary file data (with new crc32)
+    """
+    if TASM_FILE_JSON_DRIVER == filename:
+        try:
+            if base is not None and json.loads(bytes(base).decode(STR_CODING)) == data:
+                return bytearray(base)      # nothing changed: keep file as is
+        except ValueError:
+            pass
+        return bytearray(json.dumps(data, separators=(',', ':')).encode(STR_CODING))
+    members, size = settingfile_fielddef(config, filename)
+    if members is None:
+        raise ValueError("file structure unknown for this Tasmota version")
+    if base is None or not size <= len(base) <= size + 3:
+        base = bytearray((size + 3) // 4 * 4)
+    new = bytearray(base)
+    current = settingfile_decode(config, members, base)
+    for name, member in members.items():
+        if name in data and data[name] != current.get(name):
+            set_field(new, config['info']['hardware'], name, member, data[name], filename=filename)
+    if new[4:] == base[4:]:
+        return bytearray(base)      # nothing changed: keep file as is (incl. crc32)
+    struct.pack_into('<L', new, 0, get_cfgcrc32(new[4:]))
+    return new
+
+def setting2files(obj):
+    """
+    Splits binary setting files data into a dict of the single files
 
     @param obj:
         binary decoded setting file data
 
     @return:
-        mapped data as dictionary
+        dict of filename: binary file data
     """
     files = {}
     offset = 0
@@ -6775,16 +7098,31 @@ def setting2mapping(obj):
             length_ = struct.unpack_from('<H', obj[offset:], 14)[0]
             if 0 == length_:
                 break
-            cfg = obj[offset + 16:offset + 16 + length_]
-            # use base64 encoding
-            files[name_] = base64.b64encode(cfg).decode(STR_CODING)
+            files[name_] = bytearray(obj[offset + 16:offset + 16 + length_])
             offset += (int((length_ + 16) / 16) * 16) + 16
         except (struct.error, ValueError, TypeError):
             break
 
     return files
 
-def mapping2setting(obj, new_files, template_size):
+def setting2mapping(obj, config):
+    """
+    Decodes binary setting files data to mappings dict
+
+    Known driver files are decoded to readable keys (see '/.drvsetNNN' definitions in SETTING_x), all other files are base64 encoded.
+
+    @param obj:
+        binary decoded setting file data
+
+    @param config: dict
+        config data (see bin2mapping())
+
+    @return:
+        mapped data as dictionary
+    """
+    return {name_: drvfile2json(config, name_, raw) for name_, raw in setting2files(obj).items()}
+
+def mapping2setting(obj, new_files, config):
     """
     Merge setting files data from mapping dict into decoded binary
 
@@ -6794,13 +7132,14 @@ def mapping2setting(obj, new_files, template_size):
     @param new_files:
         new setting files dict
 
-    @param template_size:
-        legacy config size
+    @param config: dict
+        config data (see bin2mapping())
 
     @return:
         merged binary decoded config data
     """
 
+    template_size = config['info']['template_size']
     # extract legacy config data w/o appened files
     try:
         new_decode = obj[:template_size]
@@ -6814,32 +7153,44 @@ def mapping2setting(obj, new_files, template_size):
     if len(new_decode) < len(obj) and len(new_files) > 0:
         # config data has any setting files appended
         # extract settings files as dict
-        files_ = setting2mapping(new_settings)
-        if ARGS.verbose:
-            for filename in new_files:
+        files_ = setting2files(new_settings)
+        for filename in new_files:
+            data_ = new_files[filename]
+            if isinstance(data_, dict):
+                # decoded driver file
+                try:
+                    cfg = json2drvfile(config, filename, data_, files_.get(filename, None))
+                except (ValueError, TypeError, KeyError, struct.error) as err:
+                    log(ExitCode.DATA_SIZE_MISMATCH, f"JSON value for the settings file '{filename}' is invalid ({err}), skipped", type_=LogType.WARNING, line=lineno())
+                    continue
+            elif isinstance(data_, str):
+                try:
+                    # backward compatibility: try hex string decoding
+                    cfg = bytearray(bytes.fromhex(data_))
+                except (ValueError, TypeError):
+                    # try base64 string decoding
+                    try:
+                        cfg = bytearray(base64.decodebytes(data_.encode(STR_CODING)))
+                    except (ValueError, AttributeError, TypeError):
+                        log(ExitCode.DATA_SIZE_MISMATCH, f"JSON value for the settings file '{filename}' is invalid (must be base64 or hex)", type_=LogType.WARNING, line=lineno())
+                        continue
+            else:
+                log(ExitCode.DATA_SIZE_MISMATCH, f"JSON value for the settings file '{filename}' is invalid (must be object, base64 or hex)", type_=LogType.WARNING, line=lineno())
+                continue
+            if ARGS.verbose:
                 if filename in files_:
-                    if new_files[filename] != files_[filename]:
+                    if cfg != files_[filename]:
                         log(msg=f"Setting file '{filename}' changed", type_=LogType.INFO)
                 else:
                     log(msg=f"Setting file '{filename}' added", type_=LogType.INFO)
-        files_.update(new_files)
+            files_[filename] = cfg
         new_settings = bytearray()
-        for filename in files_:
-            try:
-                # backward compatibility: try hex string decoding
-                cfg = bytearray(bytes.fromhex(files_[filename]))
-            except (ValueError, TypeError):
-                # try base64 string decoding
-                try:
-                    cfg = bytearray(base64.decodebytes(files_[filename].encode(STR_CODING)))
-                except (ValueError, AttributeError, TypeError):
-                    cfg = bytearray()
-                    log(ExitCode.DATA_SIZE_MISMATCH, f"JSON value for the settings file '{files_[filename]}' is invalid (must be base64 or hex)", type_=LogType.WARNING, line=lineno())
-
+        for filename, cfg in files_.items():
             fsize = len(cfg)
             header = bytearray(filename.encode())
             header.extend(bytearray(16 - len(filename)))
             struct.pack_into("<H", header, 14, fsize)
+            cfg = bytearray(cfg)
             cfg.extend(bytearray(((int(fsize / 16) * 16) + 16) - fsize))
             new_settings += header + cfg
 
@@ -6917,7 +7268,7 @@ def bin2mapping(config, raw=False):
             cfg = config['decode'][config['info']['template_size']:]
         except (KeyError, TypeError):
             cfg = bytearray()
-        valuemapping['settings'] = setting2mapping(cfg)
+        valuemapping['settings'] = setting2mapping(cfg, config)
 
     # add header info
     valuemapping['header'] = {
@@ -6986,7 +7337,7 @@ def mapping2bin(config, jsonconfig, filename=""):
         for name, data in jsonconfig.items():
             if 'settings' == name:
                 # merge existing driver config with the given from map
-                _buffer = mapping2setting(_buffer, data, config['info']['template_size'])
+                _buffer = mapping2setting(_buffer, data, config)
             else:
                 # key must exist in both dict
                 setting_fielddef = config['info']['template'].get(name, None)
