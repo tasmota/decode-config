@@ -6558,6 +6558,9 @@ def set_field(dobj, config_version, fieldname, fielddef, restoremapping, addroff
                     delrange = len(sarray) - set_max
                     if delrange > 0:
                         del sarray[-delrange:]
+                else:
+                    # text pool contains fewer strings than expected: complete with empty strings (as decoding does)
+                    sarray.extend([''] * (set_max - len(sarray)))
                 if not isinstance(value, str):
                     value = str(value, STR_CODING, errors='ignore')
                 # remember possible value changes
