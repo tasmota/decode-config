@@ -677,7 +677,8 @@ class Hardware:
     ESP32C5     = 0b00100000000
     ESP32S31    = 0b01000000000
     ESP32C61    = 0b10000000000
-    ESPnP4      = 0b11101111111       # All ESP excluding ESP32P4
+    ESP32P4S31  = 0b01010000000       # ESP32-P4 and ESP32-S31 (Domoticz in filesystem)
+    ESPnP4S31   = 0b10101111111       # All ESP excluding ESP32-P4 and ESP32-S31
     ESP32       = 0b11111111110       # All ESP32
     ESP         = 0b11111111111       # All ESP
 
@@ -882,7 +883,7 @@ SETTING_5_10_0 = {
     'sleep':                        (HARDWARE.ESP,   'B',   0x453,       (None, '0 <= $ <= 250',                ('Management',  '"Sleep {}".format($)')) ),
     'domoticz_switch_idx':          (HARDWARE.ESP,   '<H',  0x454,       ([4],  None,                           ('Domoticz',    '"DomoticzSwitchIdx{} {}".format(#+1,$)')) ),
     'domoticz_sensor_idx':          (HARDWARE.ESP,   '<H',  0x45C,       ([12], None,                           ('Domoticz',    '"DomoticzSensorIdx{} {}".format(#+1,$)')) ),
-    'module':                       (HARDWARE.ESP,   'B',   0x474,       (None, None,                           ('Management',  '"Module {}".format($)')) ),
+    'module':                       (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3), 'B',   0x474,       (None, None,                           ('Management',  '"Module {}".format($)')) ),
     'ws_color':                     (HARDWARE.ESP,   'B',   0x475,       ([4,3],None,                           ('Light',       None)) ),
     'ws_width':                     (HARDWARE.ESP,   'B',   0x481,       ([3],  None,                           ('Light',       None)) ),
     'my_gp':                        (HARDWARE.ESP,   'B',   0x484,       ([18], None,                           ('Management',  '"Gpio{} {}".format(#,$)')) ),
@@ -1071,12 +1072,12 @@ SETTING_6_2_1['flag2'][1].update    ({
     'axis_resolution':              (HARDWARE.ESP,   '<L', (0x5BC,2,13), (None, None,                           ('Sensor',      None)) ),   # Need to be services by command Sensor32
                                     })
 # ======================================================================
-SETTING_6_2_1_2 = copy.copy(SETTING_6_2_1)
+SETTING_6_2_1_2 = copy.deepcopy(SETTING_6_2_1)
 SETTING_6_2_1_2['flag3'][1].update  ({
         'user_esp8285_enable':      (HARDWARE.ESP,   '<L', (0x3A0,1, 1), (None, None,                           ('SetOption',   '"SetOption51 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_2_1_3 = copy.copy(SETTING_6_2_1_2)
+SETTING_6_2_1_3 = copy.deepcopy(SETTING_6_2_1_2)
 SETTING_6_2_1_3['flag2'][1].update  ({
         'frequency_resolution':     (HARDWARE.ESP,   '<L', (0x5BC,2,11), (None, '0 <= $ <= 3',                  ('Power',       '"FreqRes {}".format($)')) ),
                                     })
@@ -1097,7 +1098,7 @@ SETTING_6_2_1_10.update             ({
     'rgbwwTable':                   (HARDWARE.ESP,   'B',   0x71A,       ([5],  None,                           ('Light',       '"RGBWWTable {}".format(",".join(str(i) for i in @["rgbwwTable"]))')) ),
                                     })
 # ======================================================================
-SETTING_6_2_1_14 = copy.copy(SETTING_6_2_1_10)
+SETTING_6_2_1_14 = copy.deepcopy(SETTING_6_2_1_10)
 SETTING_6_2_1_14.update             ({
     'weight_reference':             (HARDWARE.ESP,   '<L',  0x7C0,       (None, None,                           ('Management',  '"Sensor34 3 {}".format($)')) ),
     'weight_calibration':           (HARDWARE.ESP,   '<L',  0x7C4,       (None, None,                           ('Management',  '"Sensor34 4 {}".format($)')) ),
@@ -1126,7 +1127,7 @@ SETTING_6_3_0.update                ({
     'energy_kWhtotal':              (HARDWARE.ESP,   '<L',  0x554,       (None, '0 <= $ <= 4294967295',         ('Power',       '"EnergyReset3 {}".format(int(round(float($)//100)))')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_2 = copy.copy(SETTING_6_3_0)
+SETTING_6_3_0_2 = copy.deepcopy(SETTING_6_3_0)
 SETTING_6_3_0_2.update              ({
     'timezone':                     (HARDWARE.ESP,   'b',   0x016,       (None, '-13 <= $ <= 13 or $==99',      ('Management',  '"Timezone {}".format($ if @["timezone_minutes"]==0 else "{}:{}".format($, @["timezone_minutes"]))')) ),
     'timezone_minutes':             (HARDWARE.ESP,   'B',   0x66D,       (None, None,                           (INTERNAL,      None)) ),
@@ -1136,7 +1137,7 @@ SETTING_6_3_0_2['flag'][1].update   ({
         'pressure_conversion':      (HARDWARE.ESP,   '<L', (0x010,1,24), (None, None,                           ('SetOption',   '"SetOption24 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_4 = copy.copy(SETTING_6_3_0_2)
+SETTING_6_3_0_4 = copy.deepcopy(SETTING_6_3_0_2)
 SETTING_6_3_0_4.update              ({
     'drivers':                      (HARDWARE.ESP,   '<L',  0x794,       ([3],  None,                           (INTERNAL,      None)), '"0x{:08x}".format($)' ),
     'monitors':                     (HARDWARE.ESP,   '<L',  0x7A0,       (None, None,                           (INTERNAL,      None)), '"0x{:08x}".format($)' ),
@@ -1147,38 +1148,38 @@ SETTING_6_3_0_4['flag3'][1].update  ({
         'tuya_apply_o20':           (HARDWARE.ESP,   '<L', (0x3A0,1, 4), (None, None,                           ('SetOption',   '"SetOption54 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_8 = copy.copy(SETTING_6_3_0_4)
+SETTING_6_3_0_8 = copy.deepcopy(SETTING_6_3_0_4)
 SETTING_6_3_0_8['flag3'][1].update  ({
         'hass_short_discovery_msg': (HARDWARE.ESP,   '<L', (0x3A0,1, 5), (None, None,                           ('SetOption',   '"SetOption55 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_10 = copy.copy(SETTING_6_3_0_8)
+SETTING_6_3_0_10 = copy.deepcopy(SETTING_6_3_0_8)
 SETTING_6_3_0_10['flag3'][1].update ({
         'use_wifi_scan':            (HARDWARE.ESP,   '<L', (0x3A0,1, 6), (None, None,                           ('SetOption',   '"SetOption56 {}".format($)')) ),
         'use_wifi_rescan':          (HARDWARE.ESP,   '<L', (0x3A0,1, 7), (None, None,                           ('SetOption',   '"SetOption57 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_11 = copy.copy(SETTING_6_3_0_10)
+SETTING_6_3_0_11 = copy.deepcopy(SETTING_6_3_0_10)
 SETTING_6_3_0_11['flag3'][1].update ({
         'receive_raw':          	(HARDWARE.ESP,   '<L', (0x3A0,1, 8), (None, None,                           ('SetOption',   '"SetOption58 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_13 = copy.copy(SETTING_6_3_0_11)
+SETTING_6_3_0_13 = copy.deepcopy(SETTING_6_3_0_11)
 SETTING_6_3_0_13['flag3'][1].update ({
         'hass_tele_on_power':       (HARDWARE.ESP,   '<L', (0x3A0,1, 9), (None, None,                           ('SetOption',   '"SetOption59 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_14 = copy.copy(SETTING_6_3_0_13)
+SETTING_6_3_0_14 = copy.deepcopy(SETTING_6_3_0_13)
 SETTING_6_3_0_14['flag2'][1].update ({
         'calc_resolution':          (HARDWARE.ESP,   '<L', (0x5BC,3, 6), (None, '0 <= $ <= 7',                  ('Rules',       '"CalcRes {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_15 = copy.copy(SETTING_6_3_0_14)
+SETTING_6_3_0_15 = copy.deepcopy(SETTING_6_3_0_14)
 SETTING_6_3_0_15['flag3'][1].update ({
         'sleep_normal':             (HARDWARE.ESP,   '<L', (0x3A0,1,10), (None, None,                           ('SetOption',   '"SetOption60 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_3_0_16 = copy.copy(SETTING_6_3_0_15)
+SETTING_6_3_0_16 = copy.deepcopy(SETTING_6_3_0_15)
 SETTING_6_3_0_16['mcp230xx_config'][1].update ({
         'int_retain_flag':          (HARDWARE.ESP,   '<H', (0x6F6,1,12), (None, None,                           ('Sensor',      '"Sensor29 IntRetain,{pin},{int_retain_flag}".format(pin=#, int_retain_flag=@["mcp230xx_config"][#]["int_retain_flag"])')) ),
                                     })
@@ -1186,20 +1187,20 @@ SETTING_6_3_0_16['flag3'][1].update ({
         'button_switch_force_local':(HARDWARE.ESP,   '<L', (0x3A0,1,11), (None, None,                           ('SetOption',   '"SetOption61 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_4_0_2 = copy.copy(SETTING_6_3_0_16)
+SETTING_6_4_0_2 = copy.deepcopy(SETTING_6_3_0_16)
 SETTING_6_4_0_2['flag3'][1].pop('hass_short_discovery_msg',None)
 # ======================================================================
-SETTING_6_4_1_4 = copy.copy(SETTING_6_4_0_2)
+SETTING_6_4_1_4 = copy.deepcopy(SETTING_6_4_0_2)
 SETTING_6_4_1_4['flag3'][1].update  ({
         'mdns_enabled':             (HARDWARE.ESP,   '<L', (0x3A0,1, 5), (None, None,                           ('SetOption',   '"SetOption55 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_4_1_7 = copy.copy(SETTING_6_4_1_4)
+SETTING_6_4_1_7 = copy.deepcopy(SETTING_6_4_1_4)
 SETTING_6_4_1_7['flag3'][1].update  ({
         'no_pullup':                (HARDWARE.ESP,   '<L', (0x3A0,1,12), (None, None,                           ('SetOption',   '"SetOption62 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_4_1_8 = copy.copy(SETTING_6_4_1_7)
+SETTING_6_4_1_8 = copy.deepcopy(SETTING_6_4_1_7)
 SETTING_6_4_1_8.update              ({
     'my_gp':                        (HARDWARE.ESP,   'B',   0x484,       ([17], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
                                     })
@@ -1207,7 +1208,7 @@ SETTING_6_4_1_8['flag3'][1].update  ({
         'split_interlock':          (HARDWARE.ESP,   '<L', (0x3A0,1,13), (None, None,                           ('SetOption',   '"SetOption63 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_4_1_11 = copy.copy(SETTING_6_4_1_8)
+SETTING_6_4_1_11 = copy.deepcopy(SETTING_6_4_1_8)
 SETTING_6_4_1_11['flag3'][1].pop('split_interlock',None)
 SETTING_6_4_1_11.update             ({
     'interlock':                    (HARDWARE.ESP,   'B',   0x4CA,       ([4],  None,                           ('Control',     '"Interlock "+" ".join(",".join(str(i+1) for i in range(0,8) if j & (1<<i) ) for j in @["interlock"])')), '"0x{:02x}".format($)' ),
@@ -1237,10 +1238,10 @@ SETTING_6_4_1_16.update             ({
                                     ),
                                     })
 # ======================================================================
-SETTING_6_4_1_17 = copy.copy(SETTING_6_4_1_16)
+SETTING_6_4_1_17 = copy.deepcopy(SETTING_6_4_1_16)
 SETTING_6_4_1_17['flag3'][1].pop('no_pullup',None)
 # ======================================================================
-SETTING_6_4_1_18 = copy.copy(SETTING_6_4_1_17)
+SETTING_6_4_1_18 = copy.deepcopy(SETTING_6_4_1_17)
 SETTING_6_4_1_18['flag3'][1].update ({
         'no_hold_retain':           (HARDWARE.ESP,   '<L', (0x3A0,1,12), (None, None,                           ('SetOption',   '"SetOption62 {}".format($)')) ),
                                     })
@@ -1260,7 +1261,7 @@ SETTING_6_5_0_7.update              ({
     'ledmask':                      (HARDWARE.ESP,   '<H',  0x7BC,       (None, None,                           ('Control',     '"LedMask {}".format($)')), '"0x{:04x}".format($)' ),
                                     })
 # ======================================================================
-SETTING_6_5_0_9 = copy.copy(SETTING_6_5_0_7)
+SETTING_6_5_0_9 = copy.deepcopy(SETTING_6_5_0_7)
 SETTING_6_5_0_9['flag3'][1].update  ({
         'no_power_feedback':        (HARDWARE.ESP,   '<L', (0x3A0,1,13), (None, None,                           ('SetOption',   '"SetOption63 {}".format($)')) ),
                                     })
@@ -1270,7 +1271,7 @@ SETTING_6_5_0_10.update             ({
     'my_adc0':                      (HARDWARE.ESP,   'B',   0x495,       (None, None,                           ('Sensor',      '"Adc {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_5_0_11 = copy.copy(SETTING_6_5_0_10)
+SETTING_6_5_0_11 = copy.deepcopy(SETTING_6_5_0_10)
 SETTING_6_5_0_11['flag3'][1].update ({
         'use_underscore':           (HARDWARE.ESP,   '<L', (0x3A0,1,14), (None, None,                           ('SetOption',   '"SetOption64 {}".format($)')) ),
                                     })
@@ -1285,17 +1286,17 @@ SETTING_6_5_0_12.update             ({
     'sps30_inuse_hours':            (HARDWARE.ESP,   'B',   0x1E8,       (None, None,                           (INTERNAL,      None)) ),
                                     })
 # ======================================================================
-SETTING_6_5_0_15 = copy.copy(SETTING_6_5_0_12)
+SETTING_6_5_0_15 = copy.deepcopy(SETTING_6_5_0_12)
 SETTING_6_5_0_15['flag3'][1].update ({
         'tuya_show_dimmer':         (HARDWARE.ESP,   '<L', (0x3A0,1,15), (None, None,                           ('SetOption',   '"SetOption65 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_1 = copy.copy(SETTING_6_5_0_15)
+SETTING_6_6_0_1 = copy.deepcopy(SETTING_6_5_0_15)
 SETTING_6_6_0_1['flag3'][1].update  ({
         'tuya_dimmer_range_255':    (HARDWARE.ESP,   '<L', (0x3A0,1,16), (None, None,                           ('SetOption',   '"SetOption66 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_2 = copy.copy(SETTING_6_6_0_1)
+SETTING_6_6_0_2 = copy.deepcopy(SETTING_6_6_0_1)
 SETTING_6_6_0_2['flag3'][1].update  ({
         'buzzer_enable':            (HARDWARE.ESP,   '<L', (0x3A0,1,17), (None, None,                           ('SetOption',   '"SetOption67 {}".format($)')) ),
                                     })
@@ -1314,12 +1315,12 @@ SETTING_6_6_0_2.update              ({
     'display_height':               (HARDWARE.ESP,   '<H',  0x776,       (None, None,                           ('Display',     '"DisplayHeight {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_3 = copy.copy(SETTING_6_6_0_2)
+SETTING_6_6_0_3 = copy.deepcopy(SETTING_6_6_0_2)
 SETTING_6_6_0_3['flag3'][1].update  ({
         'pwm_multi_channels':       (HARDWARE.ESP,   '<L', (0x3A0,1,18), (None, None,                           ('SetOption',   '"SetOption68 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_5 = copy.copy(SETTING_6_6_0_3)
+SETTING_6_6_0_5 = copy.deepcopy(SETTING_6_6_0_3)
 SETTING_6_6_0_5.update              ({
     'sensors':                      (HARDWARE.ESP,   '<L',  0x7A4,       ([3],  None,                           ('Wifi',        'list("WebSensor{} {}".format((#*32)+i, 1 if (int($,0) & (1<<i)) else 0) for i in range(0, 32))')), '"0x{:08x}".format($)' ),
                                     })
@@ -1327,7 +1328,7 @@ SETTING_6_6_0_5['flag3'][1].update  ({
         'tuya_dimmer_min_limit':    (HARDWARE.ESP,   '<L', (0x3A0,1,19), (None, None,                           ('SetOption',   '"SetOption69 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_6 = copy.copy(SETTING_6_6_0_5)
+SETTING_6_6_0_6 = copy.deepcopy(SETTING_6_6_0_5)
 SETTING_6_6_0_6['flag3'][1].pop('tuya_show_dimmer',None)
 SETTING_6_6_0_6['flag3'][1].update  ({
         'tuya_disable_dimmer':      (HARDWARE.ESP,   '<L', (0x3A0,1,15), (None, None,                           ('SetOption',   '"SetOption65 {}".format($)')) ),
@@ -1345,7 +1346,7 @@ SETTING_6_6_0_7.update              ({
                                     },                      0x77C,       (None, None,                           ('Power',       None)) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_8 = copy.copy(SETTING_6_6_0_7)
+SETTING_6_6_0_8 = copy.deepcopy(SETTING_6_6_0_7)
 SETTING_6_6_0_8['flag3'][1].update  ({
         'energy_weekend':           (HARDWARE.ESP,   '<L', (0x3A0,1,20), (None, None,                           ('Power',       '"Tariff3 {}".format($)')) ),
                                     })
@@ -1356,7 +1357,7 @@ SETTING_6_6_0_9.update              ({
     'sbaudrate':                    (HARDWARE.ESP,   '<H',  0x77A,       (None, None,                           ('Serial',      '"SBaudrate {}".format($)')), ('$ * 1200','$ // 1200') ),
                                     })
 # ======================================================================
-SETTING_6_6_0_10 = copy.copy(SETTING_6_6_0_9)
+SETTING_6_6_0_10 = copy.deepcopy(SETTING_6_6_0_9)
 SETTING_6_6_0_10['flag3'][1].pop('tuya_disable_dimmer',None)
 SETTING_6_6_0_10.update             ({
     'cfg_timestamp':                (HARDWARE.ESP,   '<L',  0xFF8,       (None, None,                           ('System',      None)) ),
@@ -1377,7 +1378,7 @@ SETTING_6_6_0_11.update             ({
     'ina226_i_fs':                  (HARDWARE.ESP,   '<H',  0xE28,       ([4], None,                            ('Power',       '"Sensor54 {}2 {}".format(#+1,$)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_12 = copy.copy(SETTING_6_6_0_11)
+SETTING_6_6_0_12 = copy.deepcopy(SETTING_6_6_0_11)
 SETTING_6_6_0_12.update             ({
     'register8_ENERGY_TARIFF1_ST':  (HARDWARE.ESP,   'B',   0x1D6,       (None, None,                           ('Power',       '"Tariff1 {},{}".format($,@["register8_ENERGY_TARIFF1_DS"])')) ),
     'register8_ENERGY_TARIFF2_ST':  (HARDWARE.ESP,   'B',   0x1D7,       (None, None,                           ('Power',       '"Tariff2 {},{}".format($,@["register8_ENERGY_TARIFF2_DS"])')) ),
@@ -1388,12 +1389,12 @@ SETTING_6_6_0_12['flag3'][1].update ({
         'energy_weekend':           (HARDWARE.ESP,   '<L', (0x3A0,1,20), (None, None,                           ('Power',       '"Tariff9 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_13 = copy.copy(SETTING_6_6_0_12)
+SETTING_6_6_0_13 = copy.deepcopy(SETTING_6_6_0_12)
 SETTING_6_6_0_13['SensorBits1'][1].update ({
         'hx711_json_weight_change': (HARDWARE.ESP,   'B',  (0x717,1, 6), (None, None,                           ('Sensor',      '"Sensor34 8 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_14 = copy.copy(SETTING_6_6_0_13)
+SETTING_6_6_0_14 = copy.deepcopy(SETTING_6_6_0_13)
 SETTING_6_6_0_14.pop('register8_ENERGY_TARIFF1_ST',None)
 SETTING_6_6_0_14.pop('register8_ENERGY_TARIFF2_ST',None)
 SETTING_6_6_0_14.pop('register8_ENERGY_TARIFF1_DS',None)
@@ -1421,23 +1422,23 @@ SETTING_6_6_0_14['flag3'][1].update ({
         'pcf8574_ports_inverted':   (HARDWARE.ESP,   '<L', (0x3A0,1,31), (None, None,                           ('SetOption',   '"SetOption81 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_15 = copy.copy(SETTING_6_6_0_14)
+SETTING_6_6_0_15 = copy.deepcopy(SETTING_6_6_0_14)
 SETTING_6_6_0_15['flag3'][1].update ({
         'hardware_energy_total':    (HARDWARE.ESP,   '<L', (0x3A0,1,22), (None, None,                           ('SetOption',   '"SetOption72 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_18 = copy.copy(SETTING_6_6_0_15)
+SETTING_6_6_0_18 = copy.deepcopy(SETTING_6_6_0_15)
 SETTING_6_6_0_18['flag3'][1].pop('tuya_dimmer_range_255',None)
 SETTING_6_6_0_18['flag3'][1].pop('tuya_dimmer_min_limit',None)
 SETTING_6_6_0_18.pop('novasds_period',None)
 SETTING_6_6_0_18.update             ({
     'dimmer_hw_min':                (HARDWARE.ESP,   '<H',  0xE90,       (None, None,                           ('Light',       '"DimmerRange {},{}".format($,@["dimmer_hw_max"])')) ),
     'dimmer_hw_max':                (HARDWARE.ESP,   '<H',  0xE92,       (None, None,                           ('Light',       None)) ),
-    'deepsleep':                    (HARDWARE.ESP,   '<H',  0xE94,       (None, '0 or 10 <= $ <= 86400',        ('Management',  '"DeepSleepTime {}".format($)')) ),
+    'deepsleep':                    (HARDWARE.ESP,   '<L',  0xE94,       (None, '0 or 10 <= $ <= 86400',        ('Management',  '"DeepSleepTime {}".format($)')) ),
     'novasds_startingoffset':       (HARDWARE.ESP,   'B',   0x73D,       (None, '1 <= $ <= 255',                ('Sensor',      '"Sensor20 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_20 = copy.copy(SETTING_6_6_0_18)
+SETTING_6_6_0_20 = copy.deepcopy(SETTING_6_6_0_18)
 SETTING_6_6_0_20['flag3'][1].update ({
         'fast_power_cycle_disable': (HARDWARE.ESP,   '<L', (0x3A0,1,15), (None, None,                           ('SetOption',   '"SetOption65 {}".format($)')) ),
                                     })
@@ -1445,14 +1446,14 @@ SETTING_6_6_0_20.update             ({
     'energy_power_delta':           (HARDWARE.ESP,   '<H',  0xE98,       (None, '0 <= $ < 32000',               ('Power',       '"PowerDelta {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_6_6_0_21 = copy.copy(SETTING_6_6_0_20)
+SETTING_6_6_0_21 = copy.deepcopy(SETTING_6_6_0_20)
 SETTING_6_6_0_21['flag'][1].pop('value_units',None)
 SETTING_6_6_0_21['flag3'][1].pop('tuya_dimmer_range_255',None)
 SETTING_6_6_0_21['flag3'][1].update ({
         'tuya_serial_mqtt_publish': (HARDWARE.ESP,   '<L', (0x3A0,1,16), (None, None,                           ('SetOption',   '"SetOption66 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_7_0_0_1 = copy.copy(SETTING_6_6_0_21)
+SETTING_7_0_0_1 = copy.deepcopy(SETTING_6_6_0_21)
 SETTING_7_0_0_1.pop('register8',None)
 SETTING_7_0_0_1.update              ({
     'shutter_motordelay':           (HARDWARE.ESP,   'B',   0xE9A,       ([4],  None,                           ('Shutter',     '"ShutterMotorDelay{} {:.1f}".format(#+1,float($)/20.0)')) ),
@@ -1474,7 +1475,7 @@ SETTING_7_0_0_3.update              ({
     'i2c_drivers':                  (HARDWARE.ESP,   '<L',  0xFEC,       ([3],  None,                           ('Management',  'list("I2CDriver{} {}".format((#*32)+i, 1 if (int($,0) & (1<<i)) else 0) for i in range(0, 32))')),'"0x{:08x}".format($)' ),
                                     })
 # ======================================================================
-SETTING_7_0_0_4 = copy.copy(SETTING_7_0_0_3)
+SETTING_7_0_0_4 = copy.deepcopy(SETTING_7_0_0_3)
 SETTING_7_0_0_4.update              ({
     'wifi_output_power':            (HARDWARE.ESP,   'B',   0x1E5,       (None, None,                           ('Wifi',        '"WifiPower {:.1f}".format(float($)/10.0)')) ),
                                     })
@@ -1487,7 +1488,7 @@ SETTING_7_0_0_5.update              ({
     'temp_comp':                    (HARDWARE.ESP,   'b',   0xE9E,       (None, '-127 < $ < 127',               ('Sensor',      '"TempOffset {:.1f}".format(float($)/10.0)')) ),
                                     })
 # ======================================================================
-SETTING_7_0_0_6 = copy.copy(SETTING_7_0_0_5)
+SETTING_7_0_0_6 = copy.deepcopy(SETTING_7_0_0_5)
 SETTING_7_0_0_6['flag3'][1].update  ({
         'slider_dimmer_stay_on':    (HARDWARE.ESP,   '<L', (0x3A0,1,27), (None, None,                           ('SetOption',   '"SetOption77 {}".format($)')) ),
                                     })
@@ -1497,7 +1498,7 @@ SETTING_7_1_2_2.update              ({
     'serial_config':                (HARDWARE.ESP,   'B',   0x14E,       (None, '0 <= $ <= 23',                 ('Serial',      '"SerialConfig {}".format(("5N1","6N1","7N1","8N1","5N2","6N2","7N2","8N2","5E1","6E1","7E1","8E1","5E2","6E2","7E2","8E2","5O1","6O1","7O1","8O1","5O2","6O2","7O2","8O2")[$ % 24])')) ),
                                     })
 # ======================================================================
-SETTING_7_1_2_3 = copy.copy(SETTING_7_1_2_2)
+SETTING_7_1_2_3 = copy.deepcopy(SETTING_7_1_2_2)
 SETTING_7_1_2_3['flag3'][1].pop('cors_enabled',None)
 SETTING_7_1_2_3.update              ({
     'cors_domain':                  (HARDWARE.ESP,   '33s', 0xEA6,       (None, None,                           ('Wifi',        '"CORS {}".format($ if len($) else \'"\')')) ),
@@ -1523,7 +1524,7 @@ SETTING_7_1_2_5.update              ({
     'adc_param_type':               (HARDWARE.ESP,   'B',   0xEF7,       (None, '2 <= $ <= 3',                  ('Sensor',      '"AdcParam {type},{param1},{param2},{param3}".format(type=$,param1=@["adc_param1"],param2=@["adc_param2"],param3=@["adc_param3"]//10000)')) ),
                                     })
 # ======================================================================
-SETTING_7_1_2_6 = copy.copy(SETTING_7_1_2_5)
+SETTING_7_1_2_6 = copy.deepcopy(SETTING_7_1_2_5)
 SETTING_7_1_2_6.update              ({
     'flag4':                        (HARDWARE.ESP,   '<L',  0xEF8,       (None, None,                           (INTERNAL,      None)), '"0x{:08x}".format($)' ),
     'serial_config':                (HARDWARE.ESP,   'B',   0xEFE,       (None, '0 <= $ <= 23',                 ('Serial',      '"SerialConfig {}".format(("5N1","6N1","7N1","8N1","5N2","6N2","7N2","8N2","5E1","6E1","7E1","8E1","5E2","6E2","7E2","8E2","5O1","6O1","7O1","8O1","5O2","6O2","7O2","8O2")[$ % 24])')) ),
@@ -1533,11 +1534,8 @@ SETTING_7_1_2_6.update              ({
     'mqttlog_level':                (HARDWARE.ESP,   'B',   0xF01,       (None, None,                           ('Management',  '"MqttLog {}".format($)')) ),
     'sps30_inuse_hours':            (HARDWARE.ESP,   'B',   0xF02,       (None, None,                           (INTERNAL,      None)) ),
                                     })
-SETTING_7_1_2_6['flag3'][1].update  ({
-        'compatibility_check':      (HARDWARE.ESP,   '<L', (0x3A0,1,28), (None, None,                           ('SetOption',   '"SetOption78 {}".format($)')) ),
-                                    })
 # ======================================================================
-SETTING_8_0_0_1 = copy.copy(SETTING_7_1_2_6)
+SETTING_8_0_0_1 = copy.deepcopy(SETTING_7_1_2_6)
 SETTING_8_0_0_1.update              ({
     # v8.x.x.x: Index numbers for indexed strings
     SETTINGVAR:
@@ -1620,7 +1618,7 @@ SETTING_8_1_0_0.update              ({
                                                                          ([16], None,                           ('Control',     '"Webbutton{} {}".format(#+1,"\\"" if len($) == 0 else $)')) ),
                                     })
 # ======================================================================
-SETTING_8_1_0_1 = copy.copy(SETTING_8_1_0_0)
+SETTING_8_1_0_1 = copy.deepcopy(SETTING_8_1_0_0)
 SETTING_8_1_0_1['flag3'][1].update  ({
         'counter_reset_on_tele':    (HARDWARE.ESP,   '<L', (0x3A0,1,29), (None, None,                           ('SetOption',   '"SetOption79 {}".format($)')) ),
                                     })
@@ -1667,7 +1665,7 @@ SETTING_8_1_0_3.update              ({
                                     },                      0xEF8,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
                                     })
 # ======================================================================
-SETTING_8_1_0_4 = copy.copy(SETTING_8_1_0_3)
+SETTING_8_1_0_4 = copy.deepcopy(SETTING_8_1_0_3)
 SETTING_8_1_0_4.update              ({
     'switchmode':                   (HARDWARE.ESP,   'B',   0x3A4,       ([8],  '0 <= $ <= 10',                 ('Control',     '"SwitchMode{} {}".format(#+1,$)')) ),
     'adc_param_type':               (HARDWARE.ESP,   'B',   0xEF7,       (None, '2 <= $ <= 7',                  ('Sensor',      '"AdcParam {type},{param1},{param2},{param3},{param4}".format(type=@["my_adc0"],param1=@["adc_param1"],param2=@["adc_param2"],param3=@["adc_param3"],param4=@["adc_param4"]) \
@@ -1680,7 +1678,7 @@ SETTING_8_1_0_4['flag4'][1].update  ({
         'zigbee_use_names':         (HARDWARE.ESP,   '<L', (0xEF8,1, 1), (None, None,                           ('SetOption',   '"SetOption83 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_1_0_5 = copy.copy(SETTING_8_1_0_4)
+SETTING_8_1_0_5 = copy.deepcopy(SETTING_8_1_0_4)
 SETTING_8_1_0_5.update              ({
     'keeloq_master_msb':            (HARDWARE.ESP,   '<L',  0xFBC,       (None, None,                           ('Shutter',     '"KeeloqSet {} {} {} {}".format(@["keeloq_master_msb"],@["keeloq_master_lsb"],@["keeloq_serial"],@["keeloq_count"])')) ),
     'keeloq_master_lsb':            (HARDWARE.ESP,   '<L',  0xFC0,       (None, None,                           ('Shutter',     None)) ),
@@ -1696,7 +1694,7 @@ SETTING_8_1_0_6.update              ({
     'bootcount_reset_time':         (HARDWARE.ESP,   '<L',  0xFD4,       (None, None,                           ('System',      None)) ),
                                     })
 # ======================================================================
-SETTING_8_1_0_9 = copy.copy(SETTING_8_1_0_6)
+SETTING_8_1_0_9 = copy.deepcopy(SETTING_8_1_0_6)
 SETTING_8_1_0_9[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()  # SET_MAX
 SETTING_8_1_0_9[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_MQTT_GRP_TOPIC2', 'SET_MQTT_GRP_TOPIC3', 'SET_MQTT_GRP_TOPIC4'])
 SETTING_8_1_0_9[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_MAX'])
@@ -1716,7 +1714,7 @@ SETTING_8_1_0_9['flag4'][1].update  ({
         'device_groups_enabled':    (HARDWARE.ESP,   '<L', (0xEF8,1, 3), (None, None,                           ('SetOption',   '"SetOption85 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_1_0_10 = copy.copy(SETTING_8_1_0_9)
+SETTING_8_1_0_10 = copy.deepcopy(SETTING_8_1_0_9)
 SETTING_8_1_0_10['flag2'][1].update ({
         'speed_conversion':         (HARDWARE.ESP,   '<L', (0x5BC,3, 1), (None, '0 <= $ <= 5',                  ('Sensor',      '"SpeedUnit {}".format($)')) ),
                                     })
@@ -1741,7 +1739,7 @@ SETTING_8_2_0_0.update              ({
     'switchmode':                   (HARDWARE.ESP,   'B',   0x3A4,       ([8],  '0 <= $ <= 14',                 ('Control',     '"SwitchMode{} {}".format(#+1,$)')) ),
                                     })
 # ======================================================================
-SETTING_8_2_0_3 = copy.copy(SETTING_8_2_0_0)
+SETTING_8_2_0_3 = copy.deepcopy(SETTING_8_2_0_0)
 SETTING_8_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()  # SET_MAX
 SETTING_8_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_TEMPLATE_NAME', 'SET_DEV_GROUP_NAME1', 'SET_DEV_GROUP_NAME2', 'SET_DEV_GROUP_NAME3', 'SET_DEV_GROUP_NAME4'])
 SETTING_8_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_MAX'])
@@ -1764,8 +1762,8 @@ SETTING_8_2_0_3.update              ({
                                     },                      0xF15,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
     'as3935_parameter':             (HARDWARE.ESP, {
         'nf_autotune_time':         (HARDWARE.ESP,   '<H', (0xF16,4, 0), (None, '0 <= $ <= 15',                 ('Sensor',      '"AS3935NFTime {}".format($)')) ),
-        'dist_autotune_time':       (HARDWARE.ESP,   '<H', (0xF16,1, 4), (None, '0 <= $ <= 15',                 ('Sensor',      '"AS3935DistTime {}".format($)')) ),
-        'nf_autotune_min':          (HARDWARE.ESP,   '<H', (0xF16,1, 8), (None, '0 <= $ <= 15',                 ('Sensor',      '"AS3935SetMinStage {}".format($)')) ),
+        'dist_autotune_time':       (HARDWARE.ESP,   '<H', (0xF16,4, 4), (None, '0 <= $ <= 15',                 ('Sensor',      '"AS3935DistTime {}".format($)')) ),
+        'nf_autotune_min':          (HARDWARE.ESP,   '<H', (0xF16,4, 8), (None, '0 <= $ <= 15',                 ('Sensor',      '"AS3935SetMinStage {}".format($)')) ),
                                     },                      0xF16,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
     'zb_ext_panid':                 (HARDWARE.ESP,   '<Q',  0xF18,       (None, None,                           ('Zigbee',      None)), '"0x{:016x}".format($)' ),
     'zb_precfgkey_l':               (HARDWARE.ESP,   '<Q',  0xF20,       (None, None,                           ('Zigbee',      None)), '"0x{:016x}".format($)' ),
@@ -1811,7 +1809,7 @@ SETTING_8_2_0_3['SensorBits1'][1].update({
         'bh1750_resolution':        (HARDWARE.ESP,   'B',  (0x717,2, 4), (None, '0 <= $ <= 2',                  ('Sensor',      '"Sensor10 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_2_0_4 = copy.copy(SETTING_8_2_0_3)
+SETTING_8_2_0_4 = copy.deepcopy(SETTING_8_2_0_3)
 SETTING_8_2_0_4.update              ({
     'config_version':               (HARDWARE.ESP,   'B',   0xF36,       (None, '0 <= $ < len(HARDWARE.config_versions)',   (INTERNAL,      None)), (None,      False) ),
                                     })
@@ -1872,7 +1870,6 @@ SETTING_8_2_0_4['flag3'][1].update  ({
         'grouptopic_mode':          (HARDWARE.ESP,   '<L', (0x3A0,1,25), (None, None,                           ('SetOption',   '"SO75 {}".format($)')) ),
         'bootcount_update':         (HARDWARE.ESP,   '<L', (0x3A0,1,26), (None, None,                           ('SetOption',   '"SO76 {}".format($)')) ),
         'slider_dimmer_stay_on':    (HARDWARE.ESP,   '<L', (0x3A0,1,27), (None, None,                           ('SetOption',   '"SO77 {}".format($)')) ),
-        'compatibility_check':      (HARDWARE.ESP,   '<L', (0x3A0,1,28), (None, None,                           ('SetOption',   '"SO78 {}".format($)')) ),
         'counter_reset_on_tele':    (HARDWARE.ESP,   '<L', (0x3A0,1,29), (None, None,                           ('SetOption',   '"SO79 {}".format($)')) ),
         'shutter_mode':             (HARDWARE.ESP,   '<L', (0x3A0,1,30), (None, None,                           ('SetOption',   '"SO80 {}".format($)')) ),
         'pcf8574_ports_inverted':   (HARDWARE.ESP,   '<L', (0x3A0,1,31), (None, None,                           ('SetOption',   '"SO81 {}".format($)')) ),
@@ -1891,7 +1888,7 @@ SETTING_8_2_0_4['flag4'][1].update  ({
         'pwm_ct_mode':              (HARDWARE.ESP,   '<L', (0xEF8,1,10), (None, None,                           ('SetOption',   '"SO92 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_2_0_6 = copy.copy(SETTING_8_2_0_4)
+SETTING_8_2_0_6 = copy.deepcopy(SETTING_8_2_0_4)
 SETTING_8_2_0_6.pop('tariff1_0', None)
 SETTING_8_2_0_6.pop('tariff1_1', None)
 SETTING_8_2_0_6.pop('tariff2_0', None)
@@ -1909,7 +1906,7 @@ SETTING_8_2_0_6.update              ({
         'stream':                   (HARDWARE.ESP32, '<L', (0x44C,1, 0), (None, None,                           ('Control',     '"WCStream {}".format($)')) ),
         'mirror':                   (HARDWARE.ESP32, '<L', (0x44C,1, 1), (None, None,                           ('Control',     '"WCMirror {}".format($)')) ),
         'flip':                     (HARDWARE.ESP32, '<L', (0x44C,1, 2), (None, None,                           ('Control',     '"WCFlip {}".format($)')) ),
-        'contrast':                 (HARDWARE.ESP32, '<l', (0x44C,3,18), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
+        'contrast':                 (HARDWARE.ESP32, '<l', (0x44C,3,19), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
         'brightness':               (HARDWARE.ESP32, '<l', (0x44C,3,22), (None, '0 <= $ <= 4',                  ('Control',     '"WCBrightness {}".format($-2)')) ),
         'saturation':               (HARDWARE.ESP32, '<l', (0x44C,3,25), (None, '0 <= $ <= 4',                  ('Control',     '"WCSaturation {}".format($-2)')) ),
         'resolution':               (HARDWARE.ESP32, '<l', (0x44C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($)')) ),
@@ -1919,6 +1916,7 @@ SETTING_8_2_0_6.update              ({
     'windmeter_pulse_debounce':     (HARDWARE.ESP,   '<H',  0xF3A,       (None, None,                           ('Sensor',      '"Sensor68 3,{}".format($)')) ),
     'windmeter_speed_factor':       (HARDWARE.ESP,   '<h',  0xF3C,       (None, None,                           ('Sensor',      '"Sensor68 4,{}".format(float($)/1000)')) ),
     'windmeter_tele_pchange':       (HARDWARE.ESP,   'B',   0xF3E,       (None, None,                           ('Sensor',      '"Sensor68 5,{}".format($)')) ),
+    'pcf8574_config':               (HARDWARE.ESP,   'B',   0xE88,       ([4],  None,                           ('Sensor',      None)) ),
     'ot_hot_water_setpoint':        (HARDWARE.ESP,   'B',   0xE8C,       (None, None,                           ('Sensor',      '"Backlog OT_TWater {};OT_Save_Setpoints".format($)')) ),
     'ot_boiler_setpoint':           (HARDWARE.ESP,   'B',   0xE8D,       (None, None,                           ('Sensor',      '"Backlog OT_TBoiler {};OT_Save_Setpoints".format($)')) ),
     'ot_flags':                     (HARDWARE.ESP,   'B',   0xE8E,       (None, None,                           ('Sensor',      '"OT_Flags {}".format(",".join(["CHOD","DHW","CH","COOL","OTC","CH2"][i] for i in range(0,6) if $ & 1<<i))')) ),
@@ -1930,7 +1928,7 @@ SETTING_8_2_0_6['flag4'][1].update  ({
 # ======================================================================
 SETTING_8_3_1_0 = copy.copy(SETTING_8_2_0_6)
 # ======================================================================
-SETTING_8_3_1_1 = copy.copy(SETTING_8_3_1_0)
+SETTING_8_3_1_1 = copy.deepcopy(SETTING_8_3_1_0)
 SETTING_8_3_1_1[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()  # SET_MAX
 SETTING_8_3_1_1[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_DEVICENAME'])
 SETTING_8_3_1_1[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_MAX'])
@@ -1941,7 +1939,7 @@ SETTING_8_3_1_1.update              ({
                                                                          (None, None,                           ('Management',  '"DeviceName {}".format("\\"" if len($) == 0 else $)')) ),
                                     })
 # ======================================================================
-SETTING_8_3_1_2 = copy.copy(SETTING_8_3_1_1)
+SETTING_8_3_1_2 = copy.deepcopy(SETTING_8_3_1_1)
 SETTING_8_3_1_2.update              ({
     'ledpwm_mask':                  (HARDWARE.ESP,   'B',   0xE8F,       (None, None,                           ('Control',     'list("LedPwmMode{} {}".format(i+1, 1 if ($ & (1<<i)) else 0) for i in range(0, 4))')) ),
     'ledpwm_on':                    (HARDWARE.ESP,   'B',   0xF3F,       (None, None,                           ('Control',     '"LedPwmOn {}".format($)')) ),
@@ -1959,7 +1957,7 @@ SETTING_8_3_1_2['flag4'][1].update  ({
         'max6675':                  (HARDWARE.ESP,   '<L', (0xEF8,1,12), (None, None,                           ('SetOption',   '"SO94 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_3_1_3 = copy.copy(SETTING_8_3_1_2)
+SETTING_8_3_1_3 = copy.deepcopy(SETTING_8_3_1_2)
 SETTING_8_3_1_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()  # SET_MAX
 SETTING_8_3_1_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_TELEGRAM_TOKEN', 'SET_TELEGRAM_CHATID'])
 SETTING_8_3_1_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].extend(['SET_MAX'])
@@ -1973,7 +1971,7 @@ SETTING_8_3_1_3.update              ({
                                     })
 
 # ======================================================================
-SETTING_8_3_1_4 = copy.copy(SETTING_8_3_1_3)
+SETTING_8_3_1_4 = copy.deepcopy(SETTING_8_3_1_3)
 SETTING_8_3_1_4.update              ({
     'tcp_baudrate':                 (HARDWARE.ESP,   'B',   0xF41,       (None, None,                           ('Serial',      '"TCPBaudrate {}".format($)')), ('$ * 1200','$ // 1200') ),
                                     })
@@ -1989,7 +1987,7 @@ SETTING_8_3_1_5.update              ({
     'eth_address':                  (HARDWARE.ESP32, 'B',   0x450,       (None, '0 <= $ <= 31',                 ('Wifi',        '"EthAddress {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_3_1_6 = copy.copy(SETTING_8_3_1_5)
+SETTING_8_3_1_6 = copy.deepcopy(SETTING_8_3_1_5)
 SETTING_8_3_1_6.update              ({
     'fallback_module':              (HARDWARE.ESP,   'B',   0xF42,       (None, None,                           ('Management',  '"Module2 {}".format($+1 & 0xff)')) ),
     'zb_channel':                   (HARDWARE.ESP,   'B',   0xF32,       (None, '11 <= $ <= 26',                ('Zigbee',      None)) ),
@@ -2001,7 +1999,7 @@ SETTING_8_3_1_6['flag4'][1].update  ({
         'zerocross_dimmer':         (HARDWARE.ESP,   '<L', (0xEF8,1,17), (None, None,                           ('SetOption',   '"SO99 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_3_1_7 = copy.copy(SETTING_8_3_1_6)
+SETTING_8_3_1_7 = copy.deepcopy(SETTING_8_3_1_6)
 SETTING_8_3_1_7.update              ({
     'rules':                        (HARDWARE.ESP,   '512s',0x800,       ([3],  None,                           ('Rules',       '"Rule{} \\"".format(#+1) if len($) == 0 else list("Rule{} {}{}".format(#+1, "+" if i else "", s) for i, s in enumerate(textwrap.wrap($, width=512))) if ARGS.cmnduseruleconcat else "Rule{} {}".format(#+1,$)')), (rulesread, ruleswrite)),
     'scripting_used':               (HARDWARE.ESP,   'B',  (0x4A0,1,7),  (None, None,                           ('Rules',       None)), (False, False)),
@@ -2022,7 +2020,7 @@ SETTING_8_3_1_7['timer'][1].update  ({
         'time':                     (HARDWARE.ESP,   '<L', (0x670,11, 0),(None, '0 <= $ < 1440',                ('Timer',       '"Timer{} {{\\\"Enable\\\":{arm},\\\"Mode\\\":{mode},\\\"Time\\\":\\\"{tsign}{time}\\\",\\\"Window\\\":{window},\\\"Days\\\":\\\"{days}\\\",\\\"Repeat\\\":{repeat},\\\"Output\\\":{device},\\\"Action\\\":{power}}}".format(#+1, arm=@["timer"][#]["arm"],mode=@["timer"][#]["mode"],tsign="-" if @["timer"][#]["mode"]>0 and @["timer"][#]["time"]>(12*60) else "",time=time.strftime("%H:%M",time.gmtime((@["timer"][#]["time"] if @["timer"][#]["mode"]==0 else @["timer"][#]["time"] if @["timer"][#]["time"]<=(12*60) else @["timer"][#]["time"]-(12*60))*60)),window=@["timer"][#]["window"],repeat=@["timer"][#]["repeat"],days="{:07b}".format(@["timer"][#]["days"])[::-1],device=@["timer"][#]["device"]+1,power=@["timer"][#]["power"] )')), '"0x{:03x}".format($)' ),
                                     })
 # ======================================================================
-SETTING_8_4_0_0 = copy.copy(SETTING_8_3_1_7)
+SETTING_8_4_0_0 = copy.deepcopy(SETTING_8_3_1_7)
 SETTING_8_4_0_0[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()  # SET_MAX
 SETTING_8_4_0_0[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP82)].pop()  # SET_MAX
 SETTING_8_4_0_0[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
@@ -2041,7 +2039,7 @@ SETTING_8_4_0_0.update              ({
                                                                          (None,  None,                          ('Management',  None)) ),
                                     })
 # ======================================================================
-SETTING_8_4_0_1 = copy.copy(SETTING_8_4_0_0)
+SETTING_8_4_0_1 = copy.deepcopy(SETTING_8_4_0_0)
 SETTING_8_4_0_1['flag4'][1].update  ({
         'multiple_device_groups':   (HARDWARE.ESP,   '<L', (0xEF8,1, 6), (None, None,                           ('SetOption',   '"SO88 {}".format($)')) ),
         'teleinfo_baudrate':        (HARDWARE.ESP,   '<L', (0xEF8,1,20), (None, None,                           ('SetOption',   '"SO102 {}".format($)')) ),
@@ -2050,7 +2048,7 @@ SETTING_8_4_0_1['flag4'][1].update  ({
                                     })
 SETTING_8_4_0_1['flag4'][1].pop('remote_device_mode',None)
 # ======================================================================
-SETTING_8_4_0_2 = copy.copy(SETTING_8_4_0_1)
+SETTING_8_4_0_2 = copy.deepcopy(SETTING_8_4_0_1)
 SETTING_8_4_0_2.update              ({
     'flag5':                        (HARDWARE.ESP,   '<L',  0xEB4,       (None, None,                           (INTERNAL,      None)), '"0x{:08x}".format($)' ),
                                     })
@@ -2061,7 +2059,7 @@ SETTING_8_4_0_2['flag4'][1].update  ({
         'teleinfo_rawdata':         (HARDWARE.ESP,   '<L', (0xEF8,1,26), (None, None,                           ('SetOption',   '"SO108 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_4_0_3 = copy.copy(SETTING_8_4_0_2)
+SETTING_8_4_0_3 = copy.deepcopy(SETTING_8_4_0_2)
 SETTING_8_4_0_3.update              ({
     'energy_power_delta':           (HARDWARE.ESP,   '<H',  0xF44,       ([3], '0 <= $ < 32000',                ('Power',       '"PowerDelta{} {}".format(#+1, $)')) ),
     'flag5':                        (HARDWARE.ESP,   '<L',  0xFB4,       (None, None,                           (INTERNAL,      None)), '"0x{:08x}".format($)' ),
@@ -2073,7 +2071,7 @@ SETTING_8_4_0_3['flag4'][1].update  ({
         'suppress_irq_no_Event':    (HARDWARE.ESP,   'B',  (0xF15,1, 4), (None, None,                           ('Sensor',      '"AS3935NoIrqEvent {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_8_5_0_1 = copy.copy(SETTING_8_4_0_3)
+SETTING_8_5_0_1 = copy.deepcopy(SETTING_8_4_0_3)
 SETTING_8_5_0_1.update              ({
     'shutter_mode':                 (HARDWARE.ESP,   'B',  0xF43,       (None, '0 <= $ <= 7',                   ('Shutter',     '"ShutterMode {}".format($)')) ),
     'shutter_pwmrange':             (HARDWARE.ESP,   '<H', 0xF4A,       ([2,4],'1 <= $ <= 1023',                ('Shutter',     'list("ShutterPWMRange{} {}".format(k+1, list(" ".join(str(@["shutter_pwmrange"][i][j]) for i in range(0, len(@["shutter_pwmrange"]))) for j in range(0, len(@["shutter_pwmrange"][0])))[k]) for k in range(0,len(@["shutter_pwmrange"][0])))')) ),
@@ -2119,7 +2117,7 @@ SETTING_9_0_0_1.update              ({
                                     },                      0xF05,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
                                     })
 # ======================================================================
-SETTING_9_0_0_2 = copy.copy(SETTING_9_0_0_1)
+SETTING_9_0_0_2 = copy.deepcopy(SETTING_9_0_0_1)
 SETTING_9_0_0_2.update              ({
     'zb_txradio_dbm':               (HARDWARE.ESP,   'b',   0xF33,       (None, None,                           ('Zigbee',      '"ZbConfig {{\\\"Channel\\\":{},\\\"PanID\\\":\\\"0x{:04X}\\\",\\\"ExtPanID\\\":\\\"0x{:016X}\\\",\\\"KeyL\\\":\\\"0x{:016X}\\\",\\\"KeyH\\\":\\\"0x{:016X}\\\",\\\"TxRadio\\\":{}}}".format(@["zb_channel"], @["zb_pan_id"], @["zb_ext_panid"], @["zb_precfgkey_l"], @["zb_precfgkey_h"],@["zb_txradio_dbm"])')) ),
     'adc_param_type':               (HARDWARE.ESP,   'B',   0xEF7,       (None, '2 <= $ <= 8',                  ('Sensor',      None)) ),
@@ -2129,7 +2127,7 @@ SETTING_9_0_0_2['flag4'][1].update  ({
         'rotary_poweron_dimlow':    (HARDWARE.ESP,   '<L', (0xEF8,1,31), (None, None,                           ('SetOption',   '"SO113 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_9_0_0_3 = copy.copy(SETTING_9_0_0_2)
+SETTING_9_0_0_3 = copy.deepcopy(SETTING_9_0_0_2)
 SETTING_9_0_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()    # SET_MAX
 SETTING_9_0_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP82)].pop()  # SET_MAX
 SETTING_9_0_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
@@ -2155,7 +2153,7 @@ SETTING_9_0_0_3.update              ({
 # ======================================================================
 SETTING_9_1_0_0 = copy.copy(SETTING_9_0_0_3)
 # ======================================================================
-SETTING_9_1_0_1 = copy.copy(SETTING_9_1_0_0)
+SETTING_9_1_0_1 = copy.deepcopy(SETTING_9_1_0_0)
 SETTING_9_1_0_1.update              ({
     'shd_leading_edge':             (HARDWARE.ESP,   'B',   0xF5B,       (None, '0 <= $ <= 1',                  ('Light',       '"ShdLeadingEdge {}".format($)')) ),
     'shd_warmup_brightness':        (HARDWARE.ESP,   '<H',  0xF5C,       (None, '10 <= $ <= 100',               ('Light',       '"ShdWarmupBrightness {}".format($)')) ),
@@ -2167,18 +2165,18 @@ SETTING_9_1_0_1['flag5'][1].update  ({
         'zb_disable_autoquery':     (HARDWARE.ESP,   '<L', (0xFB4,1, 2), (None, None,                           ('SetOption',   '"SO116 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_9_1_0_2 = copy.copy(SETTING_9_1_0_1)
+SETTING_9_1_0_2 = copy.deepcopy(SETTING_9_1_0_1)
 SETTING_9_1_0_2['flag5'][1].update  ({
         'fade_fixed_duration':      (HARDWARE.ESP,   '<L', (0xFB4,1, 3), (None, None,                           ('SetOption',   '"SO117 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_9_2_0_2 = copy.copy(SETTING_9_1_0_2)
+SETTING_9_2_0_2 = copy.deepcopy(SETTING_9_1_0_2)
 SETTING_9_2_0_2['flag5'][1].update  ({
         'zb_received_as_subtopic':  (HARDWARE.ESP,   '<L', (0xFB4,1, 4), (None, None,                           ('SetOption',   '"SO118 {}".format($)')) ),
         'zb_omit_json_addr':        (HARDWARE.ESP,   '<L', (0xFB4,1, 5), (None, None,                           ('SetOption',   '"SO119 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_9_2_0_3 = copy.copy(SETTING_9_2_0_2)
+SETTING_9_2_0_3 = copy.deepcopy(SETTING_9_2_0_2)
 SETTING_9_2_0_3.update              ({
     'energy_kWhtoday':              (HARDWARE.ESP,   '<L',  0x370,       (None, '0 <= $ <= 4294967295',         ('Power',       '"EnergyReset1 {} {}".format(int(round(float($)//100)), @["energy_kWhtotal_time"])')) ),
     'energy_kWhyesterday':          (HARDWARE.ESP,   '<L',  0x374,       (None, '0 <= $ <= 4294967295',         ('Power',       '"EnergyReset2 {} {}".format(int(round(float($)//100)), @["energy_kWhtotal_time"])')) ),
@@ -2189,7 +2187,7 @@ SETTING_9_2_0_3['webcam_config'][1].update ({
         'rtsp':                     (HARDWARE.ESP32, '<L', (0x44C,1, 3), (None, None,                           ('Control',     '"WCRtsp {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_9_2_0_4 = copy.copy(SETTING_9_2_0_3)
+SETTING_9_2_0_4 = copy.deepcopy(SETTING_9_2_0_3)
 SETTING_9_2_0_4['flag5'][1].update  ({
         'zb_topic_endpoint':        (HARDWARE.ESP,   '<L', (0xFB4,1, 6), (None, None,                           ('SetOption',   '"SO120 {}".format($)')) ),
                                     })
@@ -2200,7 +2198,7 @@ SETTING_9_2_0_5.update              ({
                                                                                                                 ('Control',     'list("Power{} {}".format(i+1, (int($,0)>>i & 1) ) for i in range(0, 28))')),'"0x{:08x}".format($)' ),
                                     })
 # ======================================================================
-SETTING_9_2_0_6 = copy.copy(SETTING_9_2_0_5)
+SETTING_9_2_0_6 = copy.deepcopy(SETTING_9_2_0_5)
 SETTING_9_2_0_6[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
 SETTING_9_2_0_6[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_SHD_PARAM
 SETTING_9_2_0_6[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].extend(['SET_SWITCH_TXT9', 'SET_SWITCH_TXT10', 'SET_SWITCH_TXT11', 'SET_SWITCH_TXT12', 'SET_SWITCH_TXT13', 'SET_SWITCH_TXT14', 'SET_SWITCH_TXT15', 'SET_SWITCH_TXT16',
@@ -2230,13 +2228,13 @@ SETTING_9_2_0_7.update              ({
     'device_group_tie':             (HARDWARE.ESP,   'B',   0xFB0,       ([4],  None,                           ('Control',     '"DevGroupTie{} {}".format(#+1, $)')) ),
                                     })
 # ======================================================================
-SETTING_9_3_0_1 = copy.copy(SETTING_9_2_0_7)
+SETTING_9_3_0_1 = copy.deepcopy(SETTING_9_2_0_7)
 SETTING_9_3_0_1['flag5'][1].update  ({
         'mqtt_state_retain':        (HARDWARE.ESP,   '<L', (0xFB4,1, 7), (None, None,                           ('MQTT',        '"StateRetain {}".format($)')) ),
         'mqtt_info_retain':         (HARDWARE.ESP,   '<L', (0xFB4,1, 8), (None, None,                           ('MQTT',        '"InfoRetain {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_9_3_1_1 = copy.copy(SETTING_9_3_0_1)
+SETTING_9_3_1_1 = copy.deepcopy(SETTING_9_3_0_1)
 SETTING_9_3_1_1.update              ({
     'display_options':              (HARDWARE.ESP, {
         'ilimode':                  (HARDWARE.ESP,   'B',  (0x313,3, 0), (None, '1 <= $ <= 7',                  ('Display',     '"DisplayILIMode {}".format($)')) ),
@@ -2248,9 +2246,7 @@ SETTING_9_3_1_1['flag5'][1].update  ({
         'wiegand_keypad_to_tag':    (HARDWARE.ESP,   '<L', (0xFB4,1,10), (None, None,                           ('SetOption',   '"SO124 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_9_3_1_2 = copy.copy(SETTING_9_3_1_1)
-SETTING_9_3_1_2['flag5'][1].pop('teleinfo_baudrate',None)
-SETTING_9_3_1_2['flag5'][1].pop('teleinfo_rawdata',None)
+SETTING_9_3_1_2 = copy.deepcopy(SETTING_9_3_1_1)
 SETTING_9_3_1_2.update              ({
     'mqtt_keepalive':               (HARDWARE.ESP,   '<H',  0x52C,       (None, '1 <= $ <= 100',                ('MQTT',        '"MqttKeepAlive {}".format($)')) ),
     'mqtt_socket_timeout':          (HARDWARE.ESP,   '<H',  0x52E,       (None, '1 <= $ <= 100',                ('MQTT',        '"MqttTimeout {}".format($)')) ),
@@ -2277,7 +2273,11 @@ SETTING_9_3_1_2.update              ({
                                     },                      0x313,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
                                     })
 # ======================================================================
-SETTING_9_4_0_0 = copy.copy(SETTING_9_3_1_2)
+SETTING_9_3_1_3 = copy.deepcopy(SETTING_9_3_1_2)
+SETTING_9_3_1_3['flag4'][1].pop('teleinfo_baudrate',None)
+SETTING_9_3_1_3['flag4'][1].pop('teleinfo_rawdata',None)
+# ======================================================================
+SETTING_9_4_0_0 = copy.deepcopy(SETTING_9_3_1_3)
 SETTING_9_4_0_0.update              ({
     'mbflag2':                      (HARDWARE.ESP, {
         'temperature_set_res':      (HARDWARE.ESP,   '<L', (0xFD8,2,30), (None, '0 <= $ <= 3',                  ('Management',  '"TuyaTempSetRes {}".format($)')) ),
@@ -2300,7 +2300,7 @@ SETTING_9_4_0_6.update              ({
     'mqtt_wifi_timeout':            (HARDWARE.ESP,   'B',   0x530,       (None, '1 <= $ <= 200',                ('MQTT',        '"MqttWifiTimeout {}".format($)')), ('$ * 100','$ // 100') ),
                                     })
 # ======================================================================
-SETTING_9_5_0_2 = copy.copy(SETTING_9_4_0_6)
+SETTING_9_5_0_2 = copy.deepcopy(SETTING_9_4_0_6)
 SETTING_9_5_0_2['flag5'][1].update  ({
         'wifi_no_sleep':            (HARDWARE.ESP,   '<L', (0xFB4,1,13), (None, None,                           ('SetOption',   '"SO127 {}".format($)')) ),
                                     })
@@ -2316,7 +2316,7 @@ SETTING_9_5_0_4.update              ({
     'energy_kWhtotal':              (HARDWARE.ESP,   '<L',  0xF9C,       (None, '0 <= $ <= 4294967295',         ('Power',       '"EnergyReset3 {} {}".format(int(round(float($)//100)), @["energy_kWhtotal_time"])')) ),
                                     })
 # ======================================================================
-SETTING_9_5_0_5 = copy.copy(SETTING_9_5_0_4)
+SETTING_9_5_0_5 = copy.deepcopy(SETTING_9_5_0_4)
 SETTING_9_5_0_5[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()    # SET_MAX
 SETTING_9_5_0_5[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
 SETTING_9_5_0_5[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP82)].pop()  # SET_MAX
@@ -2370,7 +2370,7 @@ SETTING_9_5_0_5['sbflag1'][1].update({
 # ======================================================================
 SETTING_9_5_0_7 = copy.copy(SETTING_9_5_0_5)
 # ======================================================================
-SETTING_9_5_0_8 = copy.copy(SETTING_9_5_0_7)
+SETTING_9_5_0_8 = copy.deepcopy(SETTING_9_5_0_7)
 SETTING_9_5_0_8.pop('display_dimmer', None)
 SETTING_9_5_0_8.update              ({
     'display_dimmer_protected':     (HARDWARE.ESP,   'b',   0x2E0,       (None, '-100 <= $ <= 15',              ('Display',     '"DisplayDimmer {}".format(abs($))')) ),
@@ -2380,7 +2380,7 @@ SETTING_9_5_0_8['flag'][1].update   ({
                                     })
 SETTING_9_5_0_8['flag'][1].pop('value_units',None)
 # ======================================================================
-SETTING_9_5_0_9 = copy.copy(SETTING_9_5_0_8)
+SETTING_9_5_0_9 = copy.deepcopy(SETTING_9_5_0_8)
 SETTING_9_5_0_9.update              ({
     'energy_kWhtoday_ph':           (HARDWARE.ESP,   '<l',  0x314,       ([3], '0 <= $ <= 4294967295',          ('Power',       '"EnergyToday{} {}".format(#+1,int(round(float($)//100)))')) ),
     'energy_kWhyesterday_ph':       (HARDWARE.ESP,   '<l',  0x320,       ([3], '0 <= $ <= 4294967295',          ('Power',       '"EnergyYesterday{} {}".format(#+1,int(round(float($)//100)))')) ),
@@ -2398,7 +2398,7 @@ SETTING_10_0_0_1.update             ({
     'shutter_tilt_pos':             (HARDWARE.ESP,   'b',   0x51C,       ([4],  None,                           ('Shutter',     None)) ),
                                     })
 # ======================================================================
-SETTING_10_0_0_3 = copy.copy(SETTING_10_0_0_1)
+SETTING_10_0_0_3 = copy.deepcopy(SETTING_10_0_0_1)
 SETTING_10_0_0_3.update             ({
     'light_step_pixels':            (HARDWARE.ESP,   'B',   0xF60,       (None, None,                           ('Light',       '"StepPixels {}".format($)')) ),
     'influxdb_period':              (HARDWARE.ESP,   '<H',  0x520,       (None, '0 <= $ <= 3600',               ('Management',  '"IfxPeriod {}".format($)')) ),
@@ -2407,7 +2407,7 @@ SETTING_10_0_0_3['flag5'][1].update ({
         'tuya_allow_dimmer_0':      (HARDWARE.ESP,   '<L', (0xFB4,1,17), (None, None,                           ('SetOption',   '"SO131 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_10_0_0_4 = copy.copy(SETTING_10_0_0_3)
+SETTING_10_0_0_4 = copy.deepcopy(SETTING_10_0_0_3)
 SETTING_10_0_0_4.update             ({
     'shift595_device_count':        (HARDWARE.ESP,   'B',   0xEC6,       (None, None,                           ('Sensor',      '"Shift595DeviceCount {}".format($)')) ),
                                     })
@@ -2434,38 +2434,38 @@ SETTING_10_1_0_6.update             ({
     'web_time_start':               (HARDWARE.ESP,   'B',   0x33C,       (None, None,                           ('Management',  '"WebTime {},{}".format($,@["web_time_end"])')) ),
     'web_time_end':                 (HARDWARE.ESP,   'B',   0x33D,       (None, None,                           ('Management',  None)) ),
     'pwm_value_ext':                (HARDWARE.ESP32, '<H',  0x560,       ([11], '0 <= $ <= 1023',               ('Management',  '"Pwm{} {}".format(#+1+5,$)')) ),
-    'eth_type':                     (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+    'eth_type':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x446,       (None, '0 <= $ <= 8',                  ('Wifi',        '"EthType {}".format($)')) ),
     'eth_type_esp32s3':             (HARDWARE.ESP32S3,
                                                      'B',   0x40E,       (None, '0 <= $ <= 8',                  ('Wifi',        '"EthType {}".format($)')) ),
-    'eth_clk_mode':                 (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+    'eth_clk_mode':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x447,       (None, '0 <= $ <= 3',                  ('Wifi',        '"EthClockMode {}".format($)')) ),
     'eth_clk_mode_esp32s3':         (HARDWARE.ESP32S3,
                                                      'B',   0x40F,       (None, '0 <= $ <= 3',                  ('Wifi',        '"EthClockMode {}".format($)')) ),
-    'eth_address':                  (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+    'eth_address':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x450,       (None, '0 <= $ <= 31',                 ('Wifi',        '"EthAddress {}".format($)')) ),
     'eth_address_esp32s3':          (HARDWARE.ESP32S3,
                                                      'B',   0x45E,       (None, '0 <= $ <= 31',                 ('Wifi',        '"EthAddress {}".format($)')) ),
-    'module_esp32':                 (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+    'module_esp32':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x474,       (None, None,                           ('Management',  '"Module {}".format($+1 & 0xff)')) ),
     'module_esp32s3':               (HARDWARE.ESP32S3,
                                                      'B',   0x45F,       (None, None,                           ('Management',  '"Module {}".format($+1 & 0xff)')) ),
-    'webcam_config':                (HARDWARE.ESP32 ^ HARDWARE.ESP32S3, {
-        'stream':                   (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+    'webcam_config':                (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3), {
+        'stream':                   (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<L', (0x44C,1, 0), (None, None,                           ('Control',     '"WCStream {}".format($)')) ),
-        'mirror':                   (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+        'mirror':                   (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<L', (0x44C,1, 1), (None, None,                           ('Control',     '"WCMirror {}".format($)')) ),
-        'flip':                     (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+        'flip':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<L', (0x44C,1, 2), (None, None,                           ('Control',     '"WCFlip {}".format($)')) ),
-        'rtsp':                     (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+        'rtsp':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<L', (0x44C,1, 3), (None, None,                           ('Control',     '"WCRtsp {}".format($)')) ),
-        'contrast':                 (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<l', (0x44C,3,18), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
-        'brightness':               (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+        'contrast':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
+                                                     '<l', (0x44C,3,19), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
+        'brightness':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<l', (0x44C,3,22), (None, '0 <= $ <= 4',                  ('Control',     '"WCBrightness {}".format($-2)')) ),
-        'saturation':               (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+        'saturation':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<l', (0x44C,3,25), (None, '0 <= $ <= 4',                  ('Control',     '"WCSaturation {}".format($-2)')) ),
-        'resolution':               (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+        'resolution':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<l', (0x44C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($)')) ),
                                     },                      0x44C,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
     'webcam_config_esp32s3':        (HARDWARE.ESP32S3, {
@@ -2478,7 +2478,7 @@ SETTING_10_1_0_6.update             ({
         'rtsp':                     (HARDWARE.ESP32S3,
                                                      '<L', (0x460,1, 3), (None, None,                           ('Control',     '"WCRtsp {}".format($)')) ),
         'contrast':                 (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,3,18), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
+                                                     '<L', (0x460,3,19), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
         'brightness':               (HARDWARE.ESP32S3,
                                                      '<L', (0x460,3,22), (None, '0 <= $ <= 4',                  ('Control',     '"WCBrightness {}".format($-2)')) ),
         'saturation':               (HARDWARE.ESP32S3,
@@ -2486,36 +2486,76 @@ SETTING_10_1_0_6.update             ({
         'resolution':               (HARDWARE.ESP32S3,
                                                      '<L', (0x460,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($)')) ),
                                     },                      0x460,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
-    'ws_width':                     (HARDWARE.ESP ^ HARDWARE.ESP32S3,
+    'webcam_config_esp32s2':        (HARDWARE.ESP32S2, {
+        'stream':                   (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 0), (None, None,                           ('Control',     '"WCStream {}".format($)')) ),
+        'mirror':                   (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 1), (None, None,                           ('Control',     '"WCMirror {}".format($)')) ),
+        'flip':                     (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 2), (None, None,                           ('Control',     '"WCFlip {}".format($)')) ),
+        'rtsp':                     (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 3), (None, None,                           ('Control',     '"WCRtsp {}".format($)')) ),
+        'contrast':                 (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,3,19), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
+        'brightness':               (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,3,22), (None, '0 <= $ <= 4',                  ('Control',     '"WCBrightness {}".format($-2)')) ),
+        'saturation':               (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,3,25), (None, '0 <= $ <= 4',                  ('Control',     '"WCSaturation {}".format($-2)')) ),
+        'resolution':               (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($)')) ),
+                                    },                      0x45C,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
+    'ws_width':                     (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x481,       ([3],  None,                           ('Light',       None)) ),
     'ws_width_esp32s3':             (HARDWARE.ESP32S3,
                                                      'B',   0x464,       ([3],  None,                           ('Light',       None)) ),
-    'serial_delimiter':             (HARDWARE.ESP ^ HARDWARE.ESP32S3,
+    'serial_delimiter':             (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x451,       (None, None,                           ('Serial',      '"SerialDelimiter {}".format($)')) ),
     'serial_delimiter_esp32s3':     (HARDWARE.ESP32S3,
                                                      'B',   0x467,       (None, None,                           ('Serial',      '"SerialDelimiter {}".format($)')) ),
-    'seriallog_level':              (HARDWARE.ESP ^ HARDWARE.ESP32S3,
+    'seriallog_level':              (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x452,       (None, '0 <= $ <= 4',                  ('Management',  '"SerialLog {}".format($)')) ),
     'seriallog_level_esp32s3':      (HARDWARE.ESP32S3,
                                                      'B',   0x468,       (None, '0 <= $ <= 4',                  ('Management',  '"SerialLog {}".format($)')) ),
-    'sleep':                        (HARDWARE.ESP ^ HARDWARE.ESP32S3,
+    'sleep':                        (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x453,       (None, '0 <= $ <= 250',                ('Management',  '"Sleep {}".format($)')) ),
     'sleep_esp32s3':                (HARDWARE.ESP32S3,
                                                      'B',   0x469,       (None, '0 <= $ <= 250',                ('Management',  '"Sleep {}".format($)')) ),
-    'domoticz_switch_idx':          (HARDWARE.ESP ^ HARDWARE.ESP32S3,
+    'domoticz_switch_idx':          (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<H',  0x454,       ([4],  None,                           ('Domoticz',    '"DzSwitchIdx{} {}".format(#+1,$)')) ),
     'domoticz_switch_idx_esp32s3':  (HARDWARE.ESP32S3,
                                                      '<H',  0x46A,       ([4],  None,                           ('Domoticz',    '"DzSwitchIdx{} {}".format(#+1,$)')) ),
-    'domoticz_sensor_idx':          (HARDWARE.ESP ^ HARDWARE.ESP32S3,
+    'domoticz_sensor_idx':          (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      '<H',  0x45C,       ([12], None,                           ('Domoticz',    '"DzSensorIdx{} {}".format(#+1,$)')) ),
     'domoticz_sensor_idx_esp32s3':  (HARDWARE.ESP32S3,
                                                      '<H',  0x472,       ([12], None,                           ('Domoticz',    '"DzSensorIdx{} {}".format(#+1,$)')) ),
-    'ws_color':                     (HARDWARE.ESP ^ HARDWARE.ESP32S3,
+    'ws_color':                     (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3),
                                                      'B',   0x475,       ([4,3],None,                           ('Light',       None)) ),
     'ws_color_esp32s3':             (HARDWARE.ESP32S3,
                                                      'B',   0x48A,       ([4,3],None,                           ('Light',       None)) ),
-    'my_gp_esp32':                  (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3),
+    'my_gp_esp32':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3 | HARDWARE.ESP32C2 | HARDWARE.ESP32C6),
                                                      '<H',  0x3AC,       ([40], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
+    'eth_type_esp32s2':             (HARDWARE.ESP32S2,
+                                                     'B',   0x454,       (None, '0 <= $ <= 8',                  ('Wifi',        '"EthType {}".format($)')) ),
+    'eth_clk_mode_esp32s2':         (HARDWARE.ESP32S2,
+                                                     'B',   0x455,       (None, '0 <= $ <= 3',                  ('Wifi',        '"EthClockMode {}".format($)')) ),
+    'eth_address_esp32s2':          (HARDWARE.ESP32S2,
+                                                     'B',   0x460,       (None, '0 <= $ <= 31',                 ('Wifi',        '"EthAddress {}".format($)')) ),
+    'module_esp32s2':               (HARDWARE.ESP32S2,
+                                                     'B',   0x484,       (None, None,                           ('Management',  '"Module {}".format($+1 & 0xff)')) ),
+    'ws_width_esp32s2':             (HARDWARE.ESP32S2,
+                                                     'B',   0x491,       ([3],  None,                           ('Light',       None)) ),
+    'serial_delimiter_esp32s2':     (HARDWARE.ESP32S2,
+                                                     'B',   0x461,       (None, None,                           ('Serial',      '"SerialDelimiter {}".format($)')) ),
+    'seriallog_level_esp32s2':      (HARDWARE.ESP32S2,
+                                                     'B',   0x462,       (None, '0 <= $ <= 4',                  ('Management',  '"SerialLog {}".format($)')) ),
+    'sleep_esp32s2':                (HARDWARE.ESP32S2,
+                                                     'B',   0x463,       (None, '0 <= $ <= 250',                ('Management',  '"Sleep {}".format($)')) ),
+    'domoticz_switch_idx_esp32s2':  (HARDWARE.ESP32S2,
+                                                     '<H',  0x464,       ([4],  None,                           ('Domoticz',    '"DzSwitchIdx{} {}".format(#+1,$)')) ),
+    'domoticz_sensor_idx_esp32s2':  (HARDWARE.ESP32S2,
+                                                     '<H',  0x46C,       ([12], None,                           ('Domoticz',    '"DzSensorIdx{} {}".format(#+1,$)')) ),
+    'ws_color_esp32s2':             (HARDWARE.ESP32S2,
+                                                     'B',   0x485,       ([4,3],None,                           ('Light',       None)) ),
     'my_gp_esp32c3':                (HARDWARE.ESP32C3,
                                                      '<H',  0x3AC,       ([22], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
     'my_gp_esp32s2':                (HARDWARE.ESP32S2,
@@ -2524,11 +2564,11 @@ SETTING_10_1_0_6.update             ({
                                                      '<H',  0x3AC,       ([49], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
                                     })
 SETTING_10_1_0_6['user_template_esp32'][1].update({
-        'base':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3),
+        'base':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31 | HARDWARE.ESP32C2 | HARDWARE.ESP32C6 | HARDWARE.ESP32C5 | HARDWARE.ESP32C61),
                                                      'B',   0x71F,       (None, None,                           ('Management',  '"Template {{\\\"NAME\\\":\\\"{}\\\",\\\"GPIO\\\":{},\\\"FLAG\\\":{},\\\"BASE\\\":{}}}".format(@["templatename"],@["user_template_esp32"]["gpio"],@["user_template_esp32"]["flag"],$)')), ('$+1','$-1') ),
         'gpio':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3),
                                                      '<H',  0x3FC,       ([36], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
-        'flag':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3),
+        'flag':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31 | HARDWARE.ESP32C2 | HARDWARE.ESP32C6 | HARDWARE.ESP32C5 | HARDWARE.ESP32C61),
                                                      '<H',  0x3FC+(2*36),(None, None,                           ('Management',  None)) ),
         'base_esp32c3':             (HARDWARE.ESP32C3,
                                                      'B',   0x71F,       (None, None,                           ('Management',  '"Template {{\\\"NAME\\\":\\\"{}\\\",\\\"GPIO\\\":{},\\\"FLAG\\\":{},\\\"BASE\\\":{}}}".format(@["templatename"],@["user_template_esp32"]["gpio_esp32c3"],@["user_template_esp32"]["flag_esp32c3"],$)')), ('$+1','$-1') ),
@@ -2539,15 +2579,15 @@ SETTING_10_1_0_6['user_template_esp32'][1].update({
         'base_esp32s2':             (HARDWARE.ESP32S2,
                                                      'B',   0x71F,       (None, None,                           ('Management',  '"Template {{\\\"NAME\\\":\\\"{}\\\",\\\"GPIO\\\":{},\\\"FLAG\\\":{},\\\"BASE\\\":{}}}".format(@["templatename"],@["user_template_esp32"]["gpio_esp32s2"],@["user_template_esp32"]["flag_esp32s2"],$)')), ('$+1','$-1') ),
         'gpio_esp32s2':             (HARDWARE.ESP32S2,
-                                                     '<H',  0x3FC,       ([36], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
+                                                     '<H',  0x40A,       ([36], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
         'flag_esp32s2':             (HARDWARE.ESP32S2,
-                                                     '<H',  0x3FC+(2*36),(None, None,                           ('Management',  None)) ),
+                                                     '<H',  0x40A+(2*36),(None, None,                           ('Management',  None)) ),
         'base_esp32s3':             (HARDWARE.ESP32S3,
                                                      'B',   0x71F,       (None, None,                           ('Management',  '"Template {{\\\"NAME\\\":\\\"{}\\\",\\\"GPIO\\\":{},\\\"FLAG\\\":{},\\\"BASE\\\":{}}}".format(@["templatename"],@["user_template_esp32"]["gpio_esp32s3"],@["user_template_esp32"]["flag_esp32s3"],$)')), ('$+1','$-1') ),
         'gpio_esp32s3':             (HARDWARE.ESP32S3,
-                                                     '<H',  0x410,       ([33], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
+                                                     '<H',  0x410,       ([38], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
         'flag_esp32s3':             (HARDWARE.ESP32S3,
-                                                     '<H',  0x410+(2*33),(None, None,                           ('Management',  None)) ),
+                                                     '<H',  0x410+(2*38),(None, None,                           ('Management',  None)) ),
                                     })
 SETTING_10_1_0_6['flag5'][1].update ({
         'pwm_force_same_phase':     (HARDWARE.ESP,   '<L', (0xFB4,1,20), (None, None,                           ('SetOption',   '"SO134 {}".format($)')) ),
@@ -2562,7 +2602,7 @@ SETTING_11_0_0_3['flag5'][1].update ({
         'display_no_splash':        (HARDWARE.ESP,   '<L', (0xFB4,1,21), (None, None,                           ('SetOption',   '"SO135 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_11_0_0_4 = copy.copy(SETTING_11_0_0_3)
+SETTING_11_0_0_4 = copy.deepcopy(SETTING_11_0_0_3)
 SETTING_11_0_0_4['sbflag1'][1].update({
         'local_ntp_server':         (HARDWARE.ESP32, '<L', (0xFA0,1,9),  (None, '0 <= $ <= 1',                  ('Management',  '"RtcNtpserver {}".format($)')) ),
                                     })
@@ -2604,7 +2644,7 @@ SETTING_11_0_0_7['flag5'][1].update ({
         'gui_table_align':          (HARDWARE.ESP,   '<L', (0xFB4,1,24), (None, None,                           ('SetOption',   '"SO138 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_11_1_0_1 = copy.copy(SETTING_11_0_0_7)
+SETTING_11_1_0_1 = copy.deepcopy(SETTING_11_0_0_7)
 SETTING_11_1_0_1[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()    # SET_MAX
 SETTING_11_1_0_1[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
 SETTING_11_1_0_1[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP82)].pop()  # SET_MAX
@@ -2653,20 +2693,22 @@ SETTING_11_1_0_2['webcam_config'][1].update({
                                                      '<L', (0x44C,1, 6), (None, None,                           ('Control',     '"WCAEC {}".format($)')) ),
         'aec2':                     (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
                                                      '<L', (0x44C,1, 7), (None, None,                           ('Control',     '"WCAECDSP {}".format($)')) ),
+        'agc':                      (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
+                                                     '<L', (0x44C,1, 8), (None, None,                           ('Control',     '"WCAGC {}".format($)')) ),
         'raw_gma':                  (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<L', (0x44C,1, 8), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
+                                                     '<L', (0x44C,1, 9), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
         'lenc':                     (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<L', (0x44C,1, 9), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
+                                                     '<L', (0x44C,1,10), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
         'colorbar':                 (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<L', (0x44C,1,10), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
+                                                     '<L', (0x44C,1,11), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
         'wpc':                      (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<L', (0x44C,1,11), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
+                                                     '<L', (0x44C,1,12), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
         'dcw':                      (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<L', (0x44C,1,12), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
+                                                     '<L', (0x44C,1,13), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
         'bpc':                      (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<L', (0x44C,1,13), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
+                                                     '<L', (0x44C,1,14), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
         'feature':                  (HARDWARE.ESP32 ^ HARDWARE.ESP32S3,
-                                                     '<L', (0x44C,2,16), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
+                                                     '<L', (0x44C,2,17), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
                                     })
 SETTING_11_1_0_2['webcam_config_esp32s3'][1].update({
         'awb':                      (HARDWARE.ESP32S3,
@@ -2677,20 +2719,48 @@ SETTING_11_1_0_2['webcam_config_esp32s3'][1].update({
                                                      '<L', (0x460,1, 6), (None, None,                           ('Control',     '"WCAEC {}".format($)')) ),
         'aec2':                     (HARDWARE.ESP32S3,
                                                      '<L', (0x460,1, 7), (None, None,                           ('Control',     '"WCAECDSP {}".format($)')) ),
+        'agc':                      (HARDWARE.ESP32S3,
+                                                     '<L', (0x460,1, 8), (None, None,                           ('Control',     '"WCAGC {}".format($)')) ),
         'raw_gma':                  (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,1, 8), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
+                                                     '<L', (0x460,1, 9), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
         'lenc':                     (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,1, 9), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
+                                                     '<L', (0x460,1,10), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
         'colorbar':                 (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,1,10), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
+                                                     '<L', (0x460,1,11), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
         'wpc':                      (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,1,11), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
+                                                     '<L', (0x460,1,12), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
         'dcw':                      (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,1,12), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
+                                                     '<L', (0x460,1,13), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
         'bpc':                      (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,1,13), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
+                                                     '<L', (0x460,1,14), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
         'feature':                  (HARDWARE.ESP32S3,
-                                                     '<L', (0x460,2,16), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
+                                                     '<L', (0x460,2,17), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
+                                    })
+SETTING_11_1_0_2['webcam_config_esp32s2'][1].update({
+        'awb':                      (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 4), (None, None,                           ('Control',     '"WCAWB {}".format($)')) ),
+        'awb_gain':                 (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 5), (None, None,                           ('Control',     '"WCAWBGain {}".format($)')) ),
+        'aec':                      (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 6), (None, None,                           ('Control',     '"WCAEC {}".format($)')) ),
+        'aec2':                     (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 7), (None, None,                           ('Control',     '"WCAECDSP {}".format($)')) ),
+        'agc':                      (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 8), (None, None,                           ('Control',     '"WCAGC {}".format($)')) ),
+        'raw_gma':                  (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1, 9), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
+        'lenc':                     (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1,10), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
+        'colorbar':                 (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1,11), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
+        'wpc':                      (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1,12), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
+        'dcw':                      (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1,13), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
+        'bpc':                      (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,1,14), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
+        'feature':                  (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,2,17), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
                                     })
 SETTING_11_1_0_2['flag5'][1].update ({
         'mqtt_persistent':          (HARDWARE.ESP,   '<L', (0xFB4,1,26), (None, None,                           ('SetOption',   '"SO140 {}".format($)')) ),
@@ -2707,7 +2777,7 @@ SETTING_11_1_0_3['webcam_config2'][1].update({
         'auth':                     (HARDWARE.ESP32, '<L', (0x730,1,28), (None, '0 <= $ <= 1',                  ('Control',     '"WCSAuth {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_11_1_0_4 = copy.copy(SETTING_11_1_0_3)
+SETTING_11_1_0_4 = copy.deepcopy(SETTING_11_1_0_3)
 SETTING_11_1_0_4['sbflag1'][1].update({
         'serbridge_console':        (HARDWARE.ESP,   '<L', (0xFA0,1,11), (None, '0 <= $ <= 1',                  ('Serial',      '"SSerialSend9 {}".format($)')) ),
                                     })
@@ -2725,7 +2795,7 @@ SETTING_12_0_2_2.update             ({
     'global_sensor_index':          (HARDWARE.ESP,   'B',   0x4C5,       ([3], '0 <= $ <= 251',                 ('Sensor',      None)) ),
                                     })
 # ======================================================================
-SETTING_12_0_2_4 = copy.copy(SETTING_12_0_2_2)
+SETTING_12_0_2_4 = copy.deepcopy(SETTING_12_0_2_2)
 SETTING_12_0_2_4.update             ({
     'modbus_sbaudrate':             (HARDWARE.ESP,   'B',   0xF61,       (None, '1 <= $ <= 384',                ('Serial',      '"ModbusBaudrate {}".format($)')), ('$ * 300','$ // 300') ),
     'modbus_sconfig':               (HARDWARE.ESP,   'B',   0xF62,       (None, None,                           ('Serial',      '"ModbusSerialConfig {}".format(("5N1","6N1","7N1","8N1","5N2","6N2","7N2","8N2","5E1","6E1","7E1","8E1","5E2","6E2","7E2","8E2","5O1","6O1","7O1","8O1","5O2","6O2","7O2","8O2")[$ % 24])')) ),
@@ -2750,17 +2820,17 @@ SETTING_12_1_1_1.update             ({
                                     },                      0xF74,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
                                     })
 # ======================================================================
-SETTING_12_1_1_2 = copy.copy(SETTING_12_1_1_1)
+SETTING_12_1_1_2 = copy.deepcopy(SETTING_12_1_1_1)
 SETTING_12_1_1_2['flag6'][1].update({
         'mqtt_disable_sserialrec':  (HARDWARE.ESP,   '<L', (0xF74,1, 1), (None, None,                           ('SetOption',   '"SO147 {}".format($)')) ),
                                     })
 # ======================================================================
 SETTING_12_1_1_3 = copy.copy(SETTING_12_1_1_2)
 SETTING_12_1_1_3.update             ({
-    'touch_threshold':              (HARDWARE.ESP32, '<L',  0xF70,       (None, None,                           ('Management',  '"TouchThres {}".format($)')) ),
+    'touch_threshold':              (HARDWARE.ESP,   '<L',  0xF70,       (None, None,                           ('Management',  '"TouchThres {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_12_1_1_5 = copy.copy(SETTING_12_1_1_3)
+SETTING_12_1_1_5 = copy.deepcopy(SETTING_12_1_1_3)
 SETTING_12_1_1_5['mbflag2'][1].update({
         'sunrise_dawn_angle':       (HARDWARE.ESP,   '<L', (0xFD8,2,28), (None, '0 <= $ <= 3',                  ('Management',  '"Sunrise {}".format($)')) ),
                                     })
@@ -2782,7 +2852,7 @@ SETTING_12_2_0_2.update             ({
     'pn532_pack':                   (HARDWARE.ESP,   '<H',  0x576,       (None, None,                           ('Sensor',      None)) ),
                                     })
 # ======================================================================
-SETTING_12_2_0_4 = copy.copy(SETTING_12_2_0_2)
+SETTING_12_2_0_4 = copy.deepcopy(SETTING_12_2_0_2)
 SETTING_12_2_0_4.update             ({
     'artnet_universe':              (HARDWARE.ESP,   '<H',  0x734,       (None, None,                           ('Light',       None)) ),
                                     })
@@ -2792,7 +2862,7 @@ SETTING_12_2_0_4['flag6'][1].update ({
 # ======================================================================
 SETTING_12_2_0_5 = copy.copy(SETTING_12_2_0_4)
 SETTING_12_2_0_5.update             ({
-    'modbus_sbaudrate':             (HARDWARE.ESP,   'B',   0x736,       (None, '1 <= $ <= 384',                ('Serial',      '"ModbusBaudrate {}".format($)')), ('$ * 300','$ // 300') ),
+    'modbus_sbaudrate':             (HARDWARE.ESP,   '<H',  0x736,       (None, '1 <= $ <= 384',                ('Serial',      '"ModbusBaudrate {}".format($)')), ('$ * 300','$ // 300') ),
                                     })
 # ======================================================================
 SETTING_12_2_0_6 = copy.copy(SETTING_12_2_0_5)
@@ -2811,7 +2881,7 @@ SETTING_12_3_1_5['flag6'][1].update ({
         'matter_enabled':           (HARDWARE.ESP,   '<L', (0xF74,1, 5), (None, None,                           ('SetOption',   '"SO151 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_12_4_0_2 = copy.copy(SETTING_12_3_1_5)
+SETTING_12_4_0_2 = copy.deepcopy(SETTING_12_3_1_5)
 SETTING_12_4_0_2['mbflag2'][1].update({
         'tariff_forced':            (HARDWARE.ESP,   '<L', (0xFD8,2,26), (None, '0 <= $ <= 2',                  ('Power',       None)) ),
                                     })
@@ -2925,12 +2995,12 @@ SETTING_13_1_0_4.update             ({
     'windmeter_measure_intvl':      (HARDWARE.ESP,   'B',   0xF63,       (None, None,                           ('Sensor',      '"Sensor68 6,{}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_13_2_0_1 = copy.copy(SETTING_13_1_0_4)
+SETTING_13_2_0_1 = copy.deepcopy(SETTING_13_1_0_4)
 SETTING_13_2_0_1['flag6'][1].update ({
         'neopool_outputsensitive':  (HARDWARE.ESP,   '<L', (0xF74,1,11), (None, None,                           ('SetOption',   '"SO157 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_13_2_0_3 = copy.copy(SETTING_13_2_0_1)
+SETTING_13_2_0_3 = copy.deepcopy(SETTING_13_2_0_1)
 SETTING_13_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()    # SET_MAX
 SETTING_13_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
 SETTING_13_2_0_3[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP82)].pop()  # SET_MAX
@@ -2947,12 +3017,12 @@ SETTING_13_2_0_3.update             ({
                                                                          (None,  None,                          ('Wifi',        '"WebCanvas {}".format("\\"" if len($) == 0 else $)')) ),
                                     })
 # ======================================================================
-SETTING_13_3_0_2 = copy.copy(SETTING_13_2_0_3)
+SETTING_13_3_0_2 = copy.deepcopy(SETTING_13_2_0_3)
 SETTING_13_3_0_2['mbflag2'][1].update({
         'FTP_Mode':                 (HARDWARE.ESP,   '<L', (0xFD8,2,24), (None, '0 <= $ <= 2',                  ('Usf',         '"UfsFTP {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_13_3_0_5 = copy.copy(SETTING_13_3_0_2)
+SETTING_13_3_0_5 = copy.deepcopy(SETTING_13_3_0_2)
 SETTING_13_3_0_5['flag6'][1].update ({
         'mqtt_disable_modbus':      (HARDWARE.ESP,   '<L', (0xF74,1,12), (None, None,                           ('SetOption',   '"SO158 {}".format($)')) ),
         'counter_both_edges':       (HARDWARE.ESP,   '<L', (0xF74,1,13), (None, None,                           ('SetOption',   '"SO159 {}".format($)')) ),
@@ -2963,7 +3033,7 @@ SETTING_13_4_0_4.update             ({
      'power_lock':                  (HARDWARE.ESP,   '<L',  0xF9C,       (None, None,                           ('Control',     '"PowerLock0 0" if 0==int($) else "PowerLock0 1" if 0xffffffff==int($) else list("PowerLock{} {}".format(i+1, (int($)>>i & 1) ) for i in range(0, 32))')) ),
                                     })
 # ======================================================================
-SETTING_14_0_0_2 = copy.copy(SETTING_13_4_0_4)
+SETTING_14_0_0_2 = copy.deepcopy(SETTING_13_4_0_4)
 SETTING_14_0_0_2[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP)].pop()    # SET_MAX
 SETTING_14_0_0_2[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP32)].pop()  # SET_MAX
 SETTING_14_0_0_2[SETTINGVAR][HARDWARE.hstr(HARDWARE.ESP82)].pop()  # SET_MAX
@@ -2986,23 +3056,18 @@ SETTING_14_0_0_4.update             ({
     'tcp_baudrate':                 (HARDWARE.ESP,   '<H',  0x540,       (None, None,                           ('Serial',      '"TCPBaudrate {}".format($)')), ('$ * 1200','$ // 1200') ),
                                     })
 # ======================================================================
-SETTING_14_1_0_2 = copy.copy(SETTING_14_0_0_4)
+SETTING_14_1_0_2 = copy.deepcopy(SETTING_14_0_0_4)
 SETTING_14_1_0_2['sbflag1'][1].pop('serbridge_console',None)
-SETTING_14_1_0_2.pop('tcp_baudrate',None)
 SETTING_14_1_0_2.update             ({
     'sserial_mode':                 (HARDWARE.ESP,   'B',   0xF41,       (None, '0 <= $ <= 3',                  ('Serial',      '"SSerialMode {}".format($)')) ),
                                     })
 # ======================================================================
 SETTING_14_1_0_3 = copy.copy(SETTING_14_1_0_2)
-SETTING_14_1_0_3.update             ({
-    'energy_max_power_safe_limit':  (HARDWARE.ESP,   '<H',  0x38C,       (None, None,                           (INTERNAL,      None)), ),
-    'energy_max_power_safe_limit_hold':
-                                    (HARDWARE.ESP,   '<H',  0x38E,       (None, None,                           (INTERNAL,      None)), ),
-    'energy_max_power_safe_limit_window':
-                                    (HARDWARE.ESP,   '<H',  0x390,       (None, None,                           (INTERNAL,      None)), ),
-                                    })
+SETTING_14_1_0_3.pop('energy_max_power_safe_limit',None)
+SETTING_14_1_0_3.pop('energy_max_power_safe_limit_hold',None)
+SETTING_14_1_0_3.pop('energy_max_power_safe_limit_window',None)
 # ======================================================================
-SETTING_14_2_0_3 = copy.copy(SETTING_14_1_0_3)
+SETTING_14_2_0_3 = copy.deepcopy(SETTING_14_1_0_3)
 SETTING_14_2_0_3['flag3'][1].pop('tuya_dimmer_min_limit',None)
 SETTING_14_2_0_3['flag3'][1].update  ({
         'sb_receive_invert':        (HARDWARE.ESP,   '<L', (0x3A0,1,19), (None, None,                           ('SetOption',   '"SO69 {}".format($)')) ),
@@ -3013,12 +3078,12 @@ SETTING_14_2_0_4.update             ({
     'weight_precision':             (HARDWARE.ESP,   'B',   0x532,       (None, '0 <= $ <= 10',                 ('Management',  None)) ),
                                     })
 # ======================================================================
-SETTING_14_2_0_6 = copy.copy(SETTING_14_2_0_4)
+SETTING_14_2_0_6 = copy.deepcopy(SETTING_14_2_0_4)
 SETTING_14_2_0_6['sbflag1'][1].update({
         'dali_web':                 (HARDWARE.ESP,   '<L', (0xFA0,1,13), (None, '0 <= $ <= 1',                  ('Light',       '"DaliWeb {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_14_3_0_2 = copy.copy(SETTING_14_2_0_6)
+SETTING_14_3_0_2 = copy.deepcopy(SETTING_14_2_0_6)
 SETTING_14_3_0_2['sbflag1'][1].pop('dali_web',None)
 SETTING_14_3_0_2['sbflag1'][1].update({
         'dali_light':               (HARDWARE.ESP,   '<L', (0xFA0,1,13), (None, '0 <= $ <= 1',                  ('Light',       '"DaliLight {}".format($)')) ),
@@ -3028,12 +3093,12 @@ SETTING_14_3_0_2['flag6'][1].update ({
         'disable_slider_updates':   (HARDWARE.ESP,   '<L', (0xF74,1,15), (None, None,                           ('SetOption',   '"SO161 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_14_3_0_4 = copy.copy(SETTING_14_3_0_2)
+SETTING_14_3_0_4 = copy.deepcopy(SETTING_14_3_0_2)
 SETTING_14_3_0_4['mbflag2'][1].update({
         'dali_group_sliders':       (HARDWARE.ESP,   '<L', (0xFD8,5,19), (None, '0 <= $ <= 16',                  ('Light',      '"DaliGroupSliders {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_14_3_0_5 = copy.copy(SETTING_14_3_0_4)
+SETTING_14_3_0_5 = copy.deepcopy(SETTING_14_3_0_4)
 SETTING_14_3_0_5['flag6'][1].pop('disable_slider_updates',None)
 SETTING_14_3_0_5.update             ({
     'ms5837_pressure_offset':       (HARDWARE.ESP,   'f',   0xF6C,       (None, None,                           ('Sensor',      '"Sensor116 {}".format($)')), ),
@@ -3042,13 +3107,15 @@ SETTING_14_3_0_5.update              ({
     'web_color2':                   (HARDWARE.ESP,   '3B',  0xEA0,       ([2],  None,                           ('Wifi',        '"WebColor{} {}{:06x}".format(#+19,chr(35),int($,0))')), '"0x{:06x}".format($)' ),
                                     })
 # ======================================================================
-SETTING_14_3_0_7 = copy.copy(SETTING_14_3_0_5)
+SETTING_14_3_0_7 = copy.deepcopy(SETTING_14_3_0_5)
+SETTING_14_3_0_7.pop('interlock_esp32',None)
 SETTING_14_3_0_7.update             ({
+    'interlock':                    (HARDWARE.ESP,   '<L',  0x4D0,       ([16], None,                           ('Control',     '"Interlock "+" ".join(",".join(str(i+1) for i in range(0,8) if j & (1<<i) ) for j in @["interlock"])')), '"0x{:08x}".format($)' ),
     'switchmode':                   (HARDWARE.ESP82, 'B',   0x4A8,       ([32], '0 <= $ <= 16',                 ('Control',     '"SwitchMode{} {}".format(#+1,$)')) ),
     'switchmode_esp32':             (HARDWARE.ESP32, 'B',   0x4A8,       ([32], '0 <= $ <= 16',                 ('Control',     '"SwitchMode{} {}".format(#+1,$)')) ),
-    'shutter_tilt_config':          (HARDWARE.ESP82, 'b',   0x510,       ([5,4],None,                           ('Shutter',     'list("ShutterTiltConfig{} {}".format(k+1, list(",".join(str(@["shutter_tilt_config"][i][j]) for i in range(0, len(@["shutter_tilt_config"]))) for j in range(0, len(@["shutter_tilt_config"][0])))[k]) for k in range(0,len(@["shutter_tilt_config"][0])))')) ),
+    'shutter_tilt_config':          (HARDWARE.ESP,   'b',   0x510,       ([5,4],None,                           ('Shutter',     'list("ShutterTiltConfig{} {}".format(k+1, list(",".join(str(@["shutter_tilt_config"][i][j]) for i in range(0, len(@["shutter_tilt_config"]))) for j in range(0, len(@["shutter_tilt_config"][0])))[k]) for k in range(0,len(@["shutter_tilt_config"][0])))')) ),
     'knx_CB_registered':            (HARDWARE.ESP,   'B',   0x533,       (None, None,                           ('KNX',         None)) ),
-    'shutter_tilt_pos':             (HARDWARE.ESP82, 'b',   0x534,       ([4],  None,                           ('Shutter',     None)) ),
+    'shutter_tilt_pos':             (HARDWARE.ESP,   'b',   0x534,       ([4],  None,                           ('Shutter',     None)) ),
     'influxdb_period':              (HARDWARE.ESP,   '<H',  0x538,       (None, '0 <= $ <= 3600',               ('Management',  '"IfxPeriod {}".format($)')) ),
     'rf_duplicate_time':            (HARDWARE.ESP,   '<H',  0x53A,       (None, '10 <= $ <= 65535',             ('Rf',          '"RfTimeOut {}".format($)')) ),
     'global_sensor_index':          (HARDWARE.ESP,   'B',   0x53C,       ([3], '0 <= $ <= 251',                 ('Sensor',      None)) ),
@@ -3058,284 +3125,296 @@ SETTING_14_3_0_7['flag6'][1].update ({
         'no_export_energy_today':   (HARDWARE.ESP,   '<L', (0xF74,1,16), (None, None,                           ('SetOption',   '"SO162 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_14_4_1_1 = copy.copy(SETTING_14_3_0_7)
+SETTING_14_4_1_1 = copy.deepcopy(SETTING_14_3_0_7)
 SETTING_14_4_1_1['flag6'][1].update ({
         'gui_device_name':          (HARDWARE.ESP,   '<L', (0xF74,1,17), (None, None,                           ('SetOption',   '"SO163 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_14_4_1_2 = copy.copy(SETTING_14_4_1_1)
+SETTING_14_4_1_2 = copy.deepcopy(SETTING_14_4_1_1)
 SETTING_14_4_1_2.update             ({
     'light_pixels':                 (HARDWARE.ESP,   '<H', (0x496,15,0), (None, '1 <= $ <= 512',                ('Light',       '"Pixels {}".format($)')) ),
     'light_pixels_reverse':         (HARDWARE.ESP,   '<H', (0x496,1,15), (None, None,                           ('Light',       None)) ),
     'light_pixels_height_1':        (HARDWARE.ESP,   '<H', (0xEC4,15,0), (None, None,                           ('Light',       None)) ),
     'light_pixels_alternate':       (HARDWARE.ESP,   '<H', (0xEC4,1,15), (None, None,                           ('Light',       None)) ),
+    'filelog_level':                (HARDWARE.ESP,   'B',   0x53F,       (None, '0 <= $ <= 14',                 ('Management',  '"FileLog {}".format($)')) ),
                                     })
 SETTING_14_4_1_2['mbflag2'][1].update({
         'log_file_idx':             (HARDWARE.ESP,   '<L', (0xFD8,4,0),  (None, None,                           ('System',      None)) ),
                                     })
 # ======================================================================
-SETTING_14_4_1_3 = copy.copy(SETTING_14_4_1_2)
+SETTING_14_4_1_3 = copy.deepcopy(SETTING_14_4_1_2)
 SETTING_14_4_1_3['mbflag2'][1].update({
         'light_pixels_order':       (HARDWARE.ESP,   '<L', (0xFD8,3,4),  (None, None,                           ('Light',       '"PixelType {}".format(($ & 0x7) | (@["mbflag2"]["light_pixels_w_first"] >> 3) | (@["mbflag2"]["light_pixels_rgbw"] >> 4) )')) ),
         'light_pixels_rgbw':        (HARDWARE.ESP,   '<L', (0xFD8,1,7),  (None, None,                           ('Light',       None)) ),
         'light_pixels_w_first':     (HARDWARE.ESP,   '<L', (0xFD8,1,8),  (None, None,                           ('Light',       None)) ),
                                     })
 # ======================================================================
-SETTING_14_4_1_4 = copy.copy(SETTING_14_4_1_3)
+SETTING_14_4_1_4 = copy.deepcopy(SETTING_14_4_1_3)
 SETTING_14_4_1_4['flag6'][1].update ({
         'wizmote_enabled':          (HARDWARE.ESP,   '<L', (0xF74,1,18), (None, None,                           ('SetOption',   '"SO164 {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_14_6_0_1 = copy.copy(SETTING_14_4_1_4)
+SETTING_14_6_0_1 = copy.deepcopy(SETTING_14_4_1_4)
 SETTING_14_6_0_1['mbflag2'][1].update({
         'json_pretty_print':        (HARDWARE.ESP,   '<L', (0xFD8,3,16), (None, '0 <= $ <= 7',                  ('Control',     '"JsonPP {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_15_0_1_2 = copy.copy(SETTING_14_6_0_1)
+SETTING_15_0_1_2 = copy.deepcopy(SETTING_14_6_0_1)
 SETTING_15_0_1_2.update             ({
-    'energy_power_calibration':     (HARDWARE.ESPnP4,'<L',  0x364,       (None, '1000 <= $ <= 32000',           ('Power',       '"PowerCal {}".format($)')) ),
-    'energy_voltage_calibration':   (HARDWARE.ESPnP4,'<L',  0x368,       (None, '1000 <= $ <= 32000',           ('Power',       '"VoltageCal {}".format($)')) ),
-    'energy_current_calibration':   (HARDWARE.ESPnP4,'<L',  0x36C,       (None, '1000 <= $ <= 32000',           ('Power',       '"CurrentCal {}".format($)')) ),
-    'energy_power_calibration2':    (HARDWARE.ESPnP4,'<L',  0x370,       (None, None,                           ('Power',       '"PowerSet2 {}".format($)')) ),
-    'energy_voltage_calibration2':  (HARDWARE.ESPnP4,'<L',  0x374,       (None, None,                           ('Power',       '"VoltageSet2 {}".format($)')) ),
-    'energy_current_calibration2':  (HARDWARE.ESPnP4,'<L',  0x378,       (None, None,                           ('Power',       '"CurrentSet2 {}".format($)')) ),
-    'energy_max_power':             (HARDWARE.ESPnP4,'<H',  0x37C,       (None, None,                           ('Power',       '"PowerHigh {}".format($)')) ),
-    'energy_min_voltage':           (HARDWARE.ESPnP4,'<H',  0x37E,       (None, None,                           ('Power',       '"VoltageLow {}".format($)')) ),
-    'energy_max_voltage':           (HARDWARE.ESPnP4,'<H',  0x380,       (None, None,                           ('Power',       '"VoltageHigh {}".format($)')) ),
-    'energy_min_current':           (HARDWARE.ESPnP4,'<H',  0x382,       (None, None,                           ('Power',       '"CurrentLow {}".format($)')) ),
-    'energy_max_current':           (HARDWARE.ESPnP4,'<H',  0x384,       (None, None,                           ('Power',       '"CurrentHigh {}".format($)')) ),
-    'energy_max_power_limit':       (HARDWARE.ESPnP4,'<H',  0x386,       (None, None,                           ('Power',       '"MaxPower {}".format($)')) ),
-    'energy_max_power_limit_hold':  (HARDWARE.ESPnP4,'<H',  0x388,       (None, None,                           ('Power',       '"MaxPowerHold {}".format($)')) ),
-    'energy_max_power_limit_window':(HARDWARE.ESPnP4,'<H',  0x38A,       (None, None,                           ('Power',       '"MaxPowerWindow {}".format($)')) ),
-    'energy_max_energy':            (HARDWARE.ESPnP4,'<H',  0x392,       (None, None,                           ('Power',       '"MaxEnergy {}".format($)')) ),
-    'energy_max_energy_start':      (HARDWARE.ESPnP4,'<H',  0x394,       (None, None,                           ('Power',       '"MaxEnergyStart {}".format($)')) ),
-    'mqtt_retry':                   (HARDWARE.ESPnP4,'<H',  0x396,       (None, '10 <= $ <= 32000',             ('MQTT',        '"MqttRetry {}".format($)')) ),
-    'poweronstate':                 (HARDWARE.ESPnP4,'B',   0x398,       (None, '0 <= $ <= 5',                  ('Control',     '"PowerOnState {}".format($)')) ),
-    'last_module':                  (HARDWARE.ESPnP4,'B',   0x399,       (None, None,                           (INTERNAL,      None)) ),
-    'blinktime':                    (HARDWARE.ESPnP4,'<H',  0x39A,       (None, '2 <= $ <= 3600',               ('Control',     '"BlinkTime {}".format($)')) ),
-    'blinkcount':                   (HARDWARE.ESPnP4,'<H',  0x39C,       (None, '0 <= $ <= 32000',              ('Control',     '"BlinkCount {}".format($)')) ),
-    'light_rotation':               (HARDWARE.ESPnP4,'<H',  0x39E,       (None, None,                           ('Light',       '"Rotation {}".format($)')) ),
-    'flag3':                        (HARDWARE.ESPnP4, {
-        'user_esp8285_enable':      (HARDWARE.ESPnP4,'<L', (0x3A0,1, 1), (None, None,                           ('SetOption',   '"SO51 {}".format($)')) ),
-        'time_append_timezone':     (HARDWARE.ESPnP4,'<L', (0x3A0,1, 2), (None, None,                           ('SetOption',   '"SO52 {}".format($)')) ),
-        'gui_hostname_ip':          (HARDWARE.ESPnP4,'<L', (0x3A0,1, 3), (None, None,                           ('SetOption',   '"SO53 {}".format($)')) ),
-        'tuya_apply_o20':           (HARDWARE.ESPnP4,'<L', (0x3A0,1, 4), (None, None,                           ('SetOption',   '"SO54 {}".format($)')) ),
-        'mdns_enabled':             (HARDWARE.ESPnP4,'<L', (0x3A0,1, 5), (None, None,                           ('SetOption',   '"SO55 {}".format($)')) ),
-        'use_wifi_scan':            (HARDWARE.ESPnP4,'<L', (0x3A0,1, 6), (None, None,                           ('SetOption',   '"SO56 {}".format($)')) ),
-        'use_wifi_rescan':          (HARDWARE.ESPnP4,'<L', (0x3A0,1, 7), (None, None,                           ('SetOption',   '"SO57 {}".format($)')) ),
-        'receive_raw':          	(HARDWARE.ESPnP4,'<L', (0x3A0,1, 8), (None, None,                           ('SetOption',   '"SO58 {}".format($)')) ),
-        'hass_tele_on_power':       (HARDWARE.ESPnP4,'<L', (0x3A0,1, 9), (None, None,                           ('SetOption',   '"SO59 {}".format($)')) ),
-        'sleep_normal':             (HARDWARE.ESPnP4,'<L', (0x3A0,1,10), (None, None,                           ('SetOption',   '"SO60 {}".format($)')) ),
-        'button_switch_force_local':(HARDWARE.ESPnP4,'<L', (0x3A0,1,11), (None, None,                           ('SetOption',   '"SO61 {}".format($)')) ),
-        'no_hold_retain':           (HARDWARE.ESPnP4,'<L', (0x3A0,1,12), (None, None,                           ('SetOption',   '"SO62 {}".format($)')) ),
-        'no_power_feedback':        (HARDWARE.ESPnP4,'<L', (0x3A0,1,13), (None, None,                           ('SetOption',   '"SO63 {}".format($)')) ),
-        'use_underscore':           (HARDWARE.ESPnP4,'<L', (0x3A0,1,14), (None, None,                           ('SetOption',   '"SO64 {}".format($)')) ),
-        'fast_power_cycle_disable': (HARDWARE.ESPnP4,'<L', (0x3A0,1,15), (None, None,                           ('SetOption',   '"SO65 {}".format($)')) ),
-        'tuya_serial_mqtt_publish': (HARDWARE.ESPnP4,'<L', (0x3A0,1,16), (None, None,                           ('SetOption',   '"SO66 {}".format($)')) ),
-        'buzzer_enable':            (HARDWARE.ESPnP4,'<L', (0x3A0,1,17), (None, None,                           ('SetOption',   '"SO67 {}".format($)')) ),
-        'pwm_multi_channels':       (HARDWARE.ESPnP4,'<L', (0x3A0,1,18), (None, None,                           ('SetOption',   '"SO68 {}".format($)')) ),
-        'sb_receive_invert':        (HARDWARE.ESPnP4,'<L', (0x3A0,1,19), (None, None,                           ('SetOption',   '"SO69 {}".format($)')) ),
-        'dds2382_model':            (HARDWARE.ESPnP4,'<L', (0x3A0,1,21), (None, None,                           ('SetOption',   '"SO71 {}".format($)')) ),
-        'hardware_energy_total':    (HARDWARE.ESPnP4,'<L', (0x3A0,1,22), (None, None,                           ('SetOption',   '"SO72 {}".format($)')) ),
-        'mqtt_buttons':             (HARDWARE.ESPnP4,'<L', (0x3A0,1,23), (None, None,                           ('SetOption',   '"SO73 {}".format($)')) ),
-        'ds18x20_internal_pullup':  (HARDWARE.ESPnP4,'<L', (0x3A0,1,24), (None, None,                           ('SetOption',   '"SO74 {}".format($)')) ),
-        'grouptopic_mode':          (HARDWARE.ESPnP4,'<L', (0x3A0,1,25), (None, None,                           ('SetOption',   '"SO75 {}".format($)')) ),
-        'bootcount_update':         (HARDWARE.ESPnP4,'<L', (0x3A0,1,26), (None, None,                           ('SetOption',   '"SO76 {}".format($)')) ),
-        'slider_dimmer_stay_on':    (HARDWARE.ESPnP4,'<L', (0x3A0,1,27), (None, None,                           ('SetOption',   '"SO77 {}".format($)')) ),
-        'compatibility_check':      (HARDWARE.ESPnP4,'<L', (0x3A0,1,28), (None, None,                           ('SetOption',   '"SO78 {}".format($)')) ),
-        'counter_reset_on_tele':    (HARDWARE.ESPnP4,'<L', (0x3A0,1,29), (None, None,                           ('SetOption',   '"SO79 {}".format($)')) ),
-        'shutter_mode':             (HARDWARE.ESPnP4,'<L', (0x3A0,1,30), (None, None,                           ('SetOption',   '"SO80 {}".format($)')) ),
-        'pcf8574_ports_inverted':   (HARDWARE.ESPnP4,'<L', (0x3A0,1,31), (None, None,                           ('SetOption',   '"SO81 {}".format($)')) ),
+    'domoticz_relay_idx':           (HARDWARE.ESP ^ (HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L',  0x344,       ([4],  None,                           ('Domoticz',    '"DzIdx{} {}".format(#+1,$)')) ),
+    'domoticz_key_idx':             (HARDWARE.ESP ^ (HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L',  0x354,       ([4],  None,                           ('Domoticz',    '"DzKeyIdx{} {}".format(#+1,$)')) ),
+    'domoticz_switch_idx':          (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<H',  0x454,       ([4],  None,                           ('Domoticz',    '"DzSwitchIdx{} {}".format(#+1,$)')) ),
+    'domoticz_sensor_idx':          (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<H',  0x45C,       ([12], None,                           ('Domoticz',    '"DzSensorIdx{} {}".format(#+1,$)')) ),
+    'energy_power_calibration':     (HARDWARE.ESPnP4S31,'<L',  0x364,    (None, '1000 <= $ <= 32000',           ('Power',       '"PowerCal {}".format($)')) ),
+    'energy_voltage_calibration':   (HARDWARE.ESPnP4S31,'<L',  0x368,    (None, '1000 <= $ <= 32000',           ('Power',       '"VoltageCal {}".format($)')) ),
+    'energy_current_calibration':   (HARDWARE.ESPnP4S31,'<L',  0x36C,    (None, '1000 <= $ <= 32000',           ('Power',       '"CurrentCal {}".format($)')) ),
+    'energy_power_calibration2':    (HARDWARE.ESPnP4S31,'<L',  0x370,    (None, None,                           ('Power',       '"PowerSet2 {}".format($)')) ),
+    'energy_voltage_calibration2':  (HARDWARE.ESPnP4S31,'<L',  0x374,    (None, None,                           ('Power',       '"VoltageSet2 {}".format($)')) ),
+    'energy_current_calibration2':  (HARDWARE.ESPnP4S31,'<L',  0x378,    (None, None,                           ('Power',       '"CurrentSet2 {}".format($)')) ),
+    'energy_max_power':             (HARDWARE.ESPnP4S31,'<H',  0x37C,    (None, None,                           ('Power',       '"PowerHigh {}".format($)')) ),
+    'energy_min_voltage':           (HARDWARE.ESPnP4S31,'<H',  0x37E,    (None, None,                           ('Power',       '"VoltageLow {}".format($)')) ),
+    'energy_max_voltage':           (HARDWARE.ESPnP4S31,'<H',  0x380,    (None, None,                           ('Power',       '"VoltageHigh {}".format($)')) ),
+    'energy_min_current':           (HARDWARE.ESPnP4S31,'<H',  0x382,    (None, None,                           ('Power',       '"CurrentLow {}".format($)')) ),
+    'energy_max_current':           (HARDWARE.ESPnP4S31,'<H',  0x384,    (None, None,                           ('Power',       '"CurrentHigh {}".format($)')) ),
+    'energy_max_power_limit':       (HARDWARE.ESPnP4S31,'<H',  0x386,    (None, None,                           ('Power',       '"MaxPower {}".format($)')) ),
+    'energy_max_power_limit_hold':  (HARDWARE.ESPnP4S31,'<H',  0x388,    (None, None,                           ('Power',       '"MaxPowerHold {}".format($)')) ),
+    'energy_max_power_limit_window':(HARDWARE.ESPnP4S31,'<H',  0x38A,    (None, None,                           ('Power',       '"MaxPowerWindow {}".format($)')) ),
+    'energy_max_energy':            (HARDWARE.ESPnP4S31,'<H',  0x392,    (None, None,                           ('Power',       '"MaxEnergy {}".format($)')) ),
+    'energy_max_energy_start':      (HARDWARE.ESPnP4S31,'<H',  0x394,    (None, None,                           ('Power',       '"MaxEnergyStart {}".format($)')) ),
+    'mqtt_retry':                   (HARDWARE.ESPnP4S31,'<H',  0x396,    (None, '10 <= $ <= 32000',             ('MQTT',        '"MqttRetry {}".format($)')) ),
+    'poweronstate':                 (HARDWARE.ESPnP4S31,'B',   0x398,    (None, '0 <= $ <= 5',                  ('Control',     '"PowerOnState {}".format($)')) ),
+    'last_module':                  (HARDWARE.ESPnP4S31,'B',   0x399,    (None, None,                           (INTERNAL,      None)) ),
+    'blinktime':                    (HARDWARE.ESPnP4S31,'<H',  0x39A,    (None, '2 <= $ <= 3600',               ('Control',     '"BlinkTime {}".format($)')) ),
+    'blinkcount':                   (HARDWARE.ESPnP4S31,'<H',  0x39C,    (None, '0 <= $ <= 32000',              ('Control',     '"BlinkCount {}".format($)')) ),
+    'light_rotation':               (HARDWARE.ESPnP4S31,'<H',  0x39E,    (None, None,                           ('Light',       '"Rotation {}".format($)')) ),
+    'flag3':                        (HARDWARE.ESPnP4S31, {
+        'user_esp8285_enable':      (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 1), (None, None,                        ('SetOption',   '"SO51 {}".format($)')) ),
+        'time_append_timezone':     (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 2), (None, None,                        ('SetOption',   '"SO52 {}".format($)')) ),
+        'gui_hostname_ip':          (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 3), (None, None,                        ('SetOption',   '"SO53 {}".format($)')) ),
+        'tuya_apply_o20':           (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 4), (None, None,                        ('SetOption',   '"SO54 {}".format($)')) ),
+        'mdns_enabled':             (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 5), (None, None,                        ('SetOption',   '"SO55 {}".format($)')) ),
+        'use_wifi_scan':            (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 6), (None, None,                        ('SetOption',   '"SO56 {}".format($)')) ),
+        'use_wifi_rescan':          (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 7), (None, None,                        ('SetOption',   '"SO57 {}".format($)')) ),
+        'receive_raw':          	(HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 8), (None, None,                        ('SetOption',   '"SO58 {}".format($)')) ),
+        'hass_tele_on_power':       (HARDWARE.ESPnP4S31,'<L', (0x3A0,1, 9), (None, None,                        ('SetOption',   '"SO59 {}".format($)')) ),
+        'sleep_normal':             (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,10), (None, None,                        ('SetOption',   '"SO60 {}".format($)')) ),
+        'button_switch_force_local':(HARDWARE.ESPnP4S31,'<L', (0x3A0,1,11), (None, None,                        ('SetOption',   '"SO61 {}".format($)')) ),
+        'no_hold_retain':           (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,12), (None, None,                        ('SetOption',   '"SO62 {}".format($)')) ),
+        'no_power_feedback':        (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,13), (None, None,                        ('SetOption',   '"SO63 {}".format($)')) ),
+        'use_underscore':           (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,14), (None, None,                        ('SetOption',   '"SO64 {}".format($)')) ),
+        'fast_power_cycle_disable': (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,15), (None, None,                        ('SetOption',   '"SO65 {}".format($)')) ),
+        'tuya_serial_mqtt_publish': (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,16), (None, None,                        ('SetOption',   '"SO66 {}".format($)')) ),
+        'buzzer_enable':            (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,17), (None, None,                        ('SetOption',   '"SO67 {}".format($)')) ),
+        'pwm_multi_channels':       (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,18), (None, None,                        ('SetOption',   '"SO68 {}".format($)')) ),
+        'sb_receive_invert':        (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,19), (None, None,                        ('SetOption',   '"SO69 {}".format($)')) ),
+        'dds2382_model':            (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,21), (None, None,                        ('SetOption',   '"SO71 {}".format($)')) ),
+        'hardware_energy_total':    (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,22), (None, None,                        ('SetOption',   '"SO72 {}".format($)')) ),
+        'mqtt_buttons':             (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,23), (None, None,                        ('SetOption',   '"SO73 {}".format($)')) ),
+        'ds18x20_internal_pullup':  (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,24), (None, None,                        ('SetOption',   '"SO74 {}".format($)')) ),
+        'grouptopic_mode':          (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,25), (None, None,                        ('SetOption',   '"SO75 {}".format($)')) ),
+        'bootcount_update':         (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,26), (None, None,                        ('SetOption',   '"SO76 {}".format($)')) ),
+        'slider_dimmer_stay_on':    (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,27), (None, None,                        ('SetOption',   '"SO77 {}".format($)')) ),
+        'counter_reset_on_tele':    (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,29), (None, None,                        ('SetOption',   '"SO79 {}".format($)')) ),
+        'shutter_mode':             (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,30), (None, None,                        ('SetOption',   '"SO80 {}".format($)')) ),
+        'pcf8574_ports_inverted':   (HARDWARE.ESPnP4S31,'<L', (0x3A0,1,31), (None, None,                        ('SetOption',   '"SO81 {}".format($)')) ),
                                     },                      0x3A0,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
-    'energy_kWhdoy':                (HARDWARE.ESPnP4,'<H',  0x3A4,       (None, None,                           ('Power',       None)) ),
-    'energy_min_power':             (HARDWARE.ESPnP4,'<H',  0x3A6,       (None, None,                           ('Power',       '"PowerLow {}".format($)')) ),
+    'energy_kWhdoy':                (HARDWARE.ESPnP4S31,'<H',  0x3A4,    (None, None,                           ('Power',       None)) ),
+    'energy_min_power':             (HARDWARE.ESPnP4S31,'<H',  0x3A6,    (None, None,                           ('Power',       '"PowerLow {}".format($)')) ),
 
     # ESP32-P4
     'energy_power_calibration_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L',  0x344,       (None, '1000 <= $ <= 32000',           ('Power',       '"PowerCal {}".format($)')) ),
     'energy_voltage_calibration_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L',  0x348,       (None, '1000 <= $ <= 32000',           ('Power',       '"VoltageCal {}".format($)')) ),
     'energy_current_calibration_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L',  0x34C,       (None, '1000 <= $ <= 32000',           ('Power',       '"CurrentCal {}".format($)')) ),
     'energy_power_calibration2_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L',  0x350,       (None, None,                           ('Power',       '"PowerSet2 {}".format($)')) ),
     'energy_voltage_calibration2_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L',  0x354,       (None, None,                           ('Power',       '"VoltageSet2 {}".format($)')) ),
     'energy_current_calibration2_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L',  0x358,       (None, None,                           ('Power',       '"CurrentSet2 {}".format($)')) ),
-    'energy_max_power_esp32p4':     (HARDWARE.ESP32P4,
+    'energy_max_power_esp32p4':     (HARDWARE.ESP32P4S31,
                                                      '<H',  0x35C,       (None, None,                           ('Power',       '"PowerHigh {}".format($)')) ),
-    'energy_min_voltage_esp32p4':   (HARDWARE.ESP32P4,
+    'energy_min_voltage_esp32p4':   (HARDWARE.ESP32P4S31,
                                                      '<H',  0x35E,       (None, None,                           ('Power',       '"VoltageLow {}".format($)')) ),
-    'energy_max_voltage_esp32p4':   (HARDWARE.ESP32P4,
+    'energy_max_voltage_esp32p4':   (HARDWARE.ESP32P4S31,
                                                      '<H',  0x360,       (None, None,                           ('Power',       '"VoltageHigh {}".format($)')) ),
-    'energy_min_current_esp32p4':   (HARDWARE.ESP32P4,
+    'energy_min_current_esp32p4':   (HARDWARE.ESP32P4S31,
                                                      '<H',  0x362,       (None, None,                           ('Power',       '"CurrentLow {}".format($)')) ),
-    'energy_max_current_esp32p4':   (HARDWARE.ESP32P4,
+    'energy_max_current_esp32p4':   (HARDWARE.ESP32P4S31,
                                                      '<H',  0x364,       (None, None,                           ('Power',       '"CurrentHigh {}".format($)')) ),
     'energy_max_power_limit_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<H',  0x366,       (None, None,                           ('Power',       '"MaxPower {}".format($)')) ),
     'energy_max_power_limit_hold_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<H',  0x368,       (None, None,                           ('Power',       '"MaxPowerHold {}".format($)')) ),
     'energy_max_power_limit_window_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<H',  0x36A,       (None, None,                           ('Power',       '"MaxPowerWindow {}".format($)')) ),
-    'energy_max_energy_esp32p4':    (HARDWARE.ESP32P4,
+    'energy_max_energy_esp32p4':    (HARDWARE.ESP32P4S31,
                                                      '<H',  0x372,       (None, None,                           ('Power',       '"MaxEnergy {}".format($)')) ),
     'energy_max_energy_start_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<H',  0x374,       (None, None,                           ('Power',       '"MaxEnergyStart {}".format($)')) ),
-    'mqtt_retry_esp32p4':           (HARDWARE.ESP32P4,
+    'mqtt_retry_esp32p4':           (HARDWARE.ESP32P4S31,
                                                      '<H',  0x376,       (None, '10 <= $ <= 32000',             ('MQTT',        '"MqttRetry {}".format($)')) ),
-    'poweronstate_esp32p4':         (HARDWARE.ESP32P4,
+    'poweronstate_esp32p4':         (HARDWARE.ESP32P4S31,
                                                      'B',   0x378,       (None, '0 <= $ <= 5',                  ('Control',     '"PowerOnState {}".format($)')) ),
-    'last_module_esp32p4':          (HARDWARE.ESP32P4,
+    'last_module_esp32p4':          (HARDWARE.ESP32P4S31,
                                                      'B',   0x379,       (None, None,                           (INTERNAL,      None)) ),
-    'blinktime_esp32p4':            (HARDWARE.ESP32P4,
+    'blinktime_esp32p4':            (HARDWARE.ESP32P4S31,
                                                      '<H',  0x37A,       (None, '2 <= $ <= 3600',               ('Control',     '"BlinkTime {}".format($)')) ),
-    'blinkcount_esp32p4':           (HARDWARE.ESP32P4,
+    'blinkcount_esp32p4':           (HARDWARE.ESP32P4S31,
                                                      '<H',  0x37C,       (None, '0 <= $ <= 32000',              ('Control',     '"BlinkCount {}".format($)')) ),
-    'light_rotation_esp32p4':       (HARDWARE.ESP32P4,
+    'light_rotation_esp32p4':       (HARDWARE.ESP32P4S31,
                                                      '<H',  0x37E,       (None, None,                           ('Light',       '"Rotation {}".format($)')) ),
-    'flag3_esp32p4':                (HARDWARE.ESP32P4,  {
+    'flag3_esp32p4':                (HARDWARE.ESP32P4S31,  {
         'user_esp8285_enable_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 1), (None, None,                           ('SetOption',   '"SO51 {}".format($)')) ),
         'time_append_timezone_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 2), (None, None,                           ('SetOption',   '"SO52 {}".format($)')) ),
-        'gui_hostname_ip_esp32p4':  (HARDWARE.ESP32P4,
+        'gui_hostname_ip_esp32p4':  (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 3), (None, None,                           ('SetOption',   '"SO53 {}".format($)')) ),
-        'tuya_apply_o20_esp32p4':   (HARDWARE.ESP32P4,
+        'tuya_apply_o20_esp32p4':   (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 4), (None, None,                           ('SetOption',   '"SO54 {}".format($)')) ),
-        'mdns_enabled_esp32p4':     (HARDWARE.ESP32P4,
+        'mdns_enabled_esp32p4':     (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 5), (None, None,                           ('SetOption',   '"SO55 {}".format($)')) ),
-        'use_wifi_scan_esp32p4':    (HARDWARE.ESP32P4,
+        'use_wifi_scan_esp32p4':    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 6), (None, None,                           ('SetOption',   '"SO56 {}".format($)')) ),
-        'use_wifi_rescan_esp32p4':  (HARDWARE.ESP32P4,
+        'use_wifi_rescan_esp32p4':  (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 7), (None, None,                           ('SetOption',   '"SO57 {}".format($)')) ),
-        'receive_raw_esp32p4':      (HARDWARE.ESP32P4,
+        'receive_raw_esp32p4':      (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 8), (None, None,                           ('SetOption',   '"SO58 {}".format($)')) ),
         'hass_tele_on_power_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1, 9), (None, None,                           ('SetOption',   '"SO59 {}".format($)')) ),
-        'sleep_normal_esp32p4':     (HARDWARE.ESP32P4,
+        'sleep_normal_esp32p4':     (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,10), (None, None,                           ('SetOption',   '"SO60 {}".format($)')) ),
         'button_switch_force_local_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,11), (None, None,                           ('SetOption',   '"SO61 {}".format($)')) ),
-        'no_hold_retain_esp32p4':   (HARDWARE.ESP32P4,
+        'no_hold_retain_esp32p4':   (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,12), (None, None,                           ('SetOption',   '"SO62 {}".format($)')) ),
-        'no_power_feedback_esp32p4':(HARDWARE.ESP32P4,
+        'no_power_feedback_esp32p4':(HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,13), (None, None,                           ('SetOption',   '"SO63 {}".format($)')) ),
-        'use_underscore_esp32p4':   (HARDWARE.ESP32P4,
+        'use_underscore_esp32p4':   (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,14), (None, None,                           ('SetOption',   '"SO64 {}".format($)')) ),
         'fast_power_cycle_disable_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,15), (None, None,                           ('SetOption',   '"SO65 {}".format($)')) ),
         'tuya_serial_mqtt_publish_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,16), (None, None,                           ('SetOption',   '"SO66 {}".format($)')) ),
-        'buzzer_enable_esp32p4':    (HARDWARE.ESP32P4,
+        'buzzer_enable_esp32p4':    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,17), (None, None,                           ('SetOption',   '"SO67 {}".format($)')) ),
         'pwm_multi_channels_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,18), (None, None,                           ('SetOption',   '"SO68 {}".format($)')) ),
-        'sb_receive_invert_esp32p4':(HARDWARE.ESP32P4,
+        'sb_receive_invert_esp32p4':(HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,19), (None, None,                           ('SetOption',   '"SO69 {}".format($)')) ),
-        'dds2382_model_esp32p4':    (HARDWARE.ESP32P4,
+        'dds2382_model_esp32p4':    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,21), (None, None,                           ('SetOption',   '"SO71 {}".format($)')) ),
         'hardware_energy_total_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,22), (None, None,                           ('SetOption',   '"SO72 {}".format($)')) ),
-        'mqtt_buttons_esp32p4':     (HARDWARE.ESP32P4,
+        'mqtt_buttons_esp32p4':     (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,23), (None, None,                           ('SetOption',   '"SO73 {}".format($)')) ),
         'ds18x20_internal_pullup_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,24), (None, None,                           ('SetOption',   '"SO74 {}".format($)')) ),
-        'grouptopic_mode_esp32p4':  (HARDWARE.ESP32P4,
+        'grouptopic_mode_esp32p4':  (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,25), (None, None,                           ('SetOption',   '"SO75 {}".format($)')) ),
-        'bootcount_update_esp32p4': (HARDWARE.ESP32P4,
+        'bootcount_update_esp32p4': (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,26), (None, None,                           ('SetOption',   '"SO76 {}".format($)')) ),
         'slider_dimmer_stay_on_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,27), (None, None,                           ('SetOption',   '"SO77 {}".format($)')) ),
-        'compatibility_check_esp32p4':
-                                    (HARDWARE.ESP32P4,
-                                                     '<L', (0x380,1,28), (None, None,                           ('SetOption',   '"SO78 {}".format($)')) ),
         'counter_reset_on_tele_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,29), (None, None,                           ('SetOption',   '"SO79 {}".format($)')) ),
-        'shutter_mode_esp32p4':     (HARDWARE.ESP32P4,
+        'shutter_mode_esp32p4':     (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,30), (None, None,                           ('SetOption',   '"SO80 {}".format($)')) ),
         'pcf8574_ports_inverted_esp32p4':
-                                    (HARDWARE.ESP32P4,
+                                    (HARDWARE.ESP32P4S31,
                                                      '<L', (0x380,1,31), (None, None,                           ('SetOption',   '"SO81 {}".format($)')) ),
                                     },                      0x380,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
-    'energy_kWhdoy_esp32p4':        (HARDWARE.ESP32P4,
+    'energy_kWhdoy_esp32p4':        (HARDWARE.ESP32P4S31,
                                                      '<H',  0x384,       (None, None,                           ('Power',       None)) ),
-    'energy_min_power_esp32p4':     (HARDWARE.ESP32P4,
+    'energy_min_power_esp32p4':     (HARDWARE.ESP32P4S31,
                                                      '<H',  0x386,       (None, None,                           ('Power',       '"PowerLow {}".format($)')) ),
+    'pn532_password':               (HARDWARE.ESPnP4S31,'<L',  0x3A8,       (None, None,                           ('Sensor',      '"Sensor40 AUTH,{},{}".format($, @["pn532_pack"])')) ),
+    'pn532_password_esp32p4':       (HARDWARE.ESP32P4S31,
+                                                     '<L',  0x388,       (None, None,                           ('Sensor',      '"Sensor40 AUTH,{},{}".format($, @["pn532_pack"])')) ),
+    'module':                       (HARDWARE.ESP ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     'B',   0x474,       (None, None,                           ('Management',  '"Module {}".format($)')) ),
     # Mapping 0x38C to 0x496 for ESP32P4 (Domoticz in filesystem)
-    'my_gp_esp32':                  (HARDWARE.ESP ^   (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3 | HARDWARE.ESP32P4),
+    'my_gp_esp32':                  (HARDWARE.ESP32 ^   (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31 | HARDWARE.ESP32C2 | HARDWARE.ESP32C6 | HARDWARE.ESP32C5 | HARDWARE.ESP32C61),
                                                      '<H',  0x3AC,       ([40], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
     'my_gp_esp32p4':                (HARDWARE.ESP32P4,
                                                      '<H',  0x38C,       ([55], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
-    'eth_type':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'eth_type':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x446,       (None, '0 <= $ <= 8',                  ('Wifi',        '"EthType {}".format($)')) ),
     'eth_type_esp32p4':             (HARDWARE.ESP32P4,
                                                      'B',   0x3FA,       (None, '0 <= $ <= 8',                  ('Wifi',        '"EthType {}".format($)')) ),
-    'eth_clk_mode':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'eth_clk_mode':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x447,       (None, '0 <= $ <= 3',                  ('Wifi',        '"EthClockMode {}".format($)')) ),
     'eth_clk_mode_esp32p4':         (HARDWARE.ESP32P4,
                                                      'B',   0x3FB,       (None, '0 <= $ <= 3',                  ('Wifi',        '"EthClockMode {}".format($)')) ),
 #+  mytmplt       user_template;             // 3FC  2x56 bytes (ESP32-P4)
-    'webcam_config':                (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4), {
-        'stream':                   (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'webcam_config':                (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31), {
+        'stream':                   (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 0), (None, None,                           ('Control',     '"WCStream {}".format($)')) ),
-        'mirror':                   (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'mirror':                   (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 1), (None, None,                           ('Control',     '"WCMirror {}".format($)')) ),
-        'flip':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'flip':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 2), (None, None,                           ('Control',     '"WCFlip {}".format($)')) ),
-        'rtsp':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'rtsp':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 3), (None, None,                           ('Control',     '"WCRtsp {}".format($)')) ),
-        'awb':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'awb':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 4), (None, None,                           ('Control',     '"WCAWB {}".format($)')) ),
-        'awb_gain':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'awb_gain':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 5), (None, None,                           ('Control',     '"WCAWBGain {}".format($)')) ),
-        'aec':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'aec':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 6), (None, None,                           ('Control',     '"WCAEC {}".format($)')) ),
-        'aec2':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'aec2':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<L', (0x44C,1, 7), (None, None,                           ('Control',     '"WCAECDSP {}".format($)')) ),
-        'raw_gma':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<L', (0x44C,1, 8), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
-        'lenc':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<L', (0x44C,1, 9), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
-        'colorbar':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<L', (0x44C,1,10), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
-        'wpc':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<L', (0x44C,1,11), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
-        'dcw':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<L', (0x44C,1,12), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
-        'bpc':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<L', (0x44C,1,13), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
-        'feature':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<L', (0x44C,2,16), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
-        'contrast':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
-                                                     '<l', (0x44C,3,18), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
-        'brightness':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'agc':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,1, 8), (None, None,                           ('Control',     '"WCAGC {}".format($)')) ),
+        'raw_gma':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,1, 9), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
+        'lenc':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,1,10), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
+        'colorbar':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,1,11), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
+        'wpc':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,1,12), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
+        'dcw':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,1,13), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
+        'bpc':                      (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,1,14), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
+        'feature':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<L', (0x44C,2,17), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
+        'contrast':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+                                                     '<l', (0x44C,3,19), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
+        'brightness':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<l', (0x44C,3,22), (None, '0 <= $ <= 4',                  ('Control',     '"WCBrightness {}".format($-2)')) ),
-        'saturation':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'saturation':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<l', (0x44C,3,25), (None, '0 <= $ <= 4',                  ('Control',     '"WCSaturation {}".format($-2)')) ),
-        'resolution':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'resolution':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<l', (0x44C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($)')) ),
                                     },                      0x44C,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
     'webcam_config_esp32p4':        (HARDWARE.ESP32P4, {
@@ -3355,20 +3434,22 @@ SETTING_15_0_1_2.update             ({
                                                      '<L', (0x46C,1, 6), (None, None,                           ('Control',     '"WCAEC {}".format($)')) ),
         'aec2':                     (HARDWARE.ESP32P4,
                                                      '<L', (0x46C,1, 7), (None, None,                           ('Control',     '"WCAECDSP {}".format($)')) ),
+        'agc':                      (HARDWARE.ESP32P4,
+                                                     '<L', (0x46C,1, 8), (None, None,                           ('Control',     '"WCAGC {}".format($)')) ),
         'raw_gma':                  (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,1, 8), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
+                                                     '<L', (0x46C,1, 9), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
         'lenc':                     (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,1, 9), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
+                                                     '<L', (0x46C,1,10), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
         'colorbar':                 (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,1,10), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
+                                                     '<L', (0x46C,1,11), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
         'wpc':                      (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,1,11), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
+                                                     '<L', (0x46C,1,12), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
         'dcw':                      (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,1,12), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
+                                                     '<L', (0x46C,1,13), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
         'bpc':                      (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,1,13), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
+                                                     '<L', (0x46C,1,14), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
         'contrast':                 (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,3,18), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
+                                                     '<L', (0x46C,3,19), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
         'brightness':               (HARDWARE.ESP32P4,
                                                      '<L', (0x46C,3,22), (None, '0 <= $ <= 4',                  ('Control',     '"WCBrightness {}".format($-2)')) ),
         'saturation':               (HARDWARE.ESP32P4,
@@ -3376,45 +3457,49 @@ SETTING_15_0_1_2.update             ({
         'resolution':               (HARDWARE.ESP32P4,
                                                      '<L', (0x46C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($)')) ),
         'feature':                  (HARDWARE.ESP32P4,
-                                                     '<L', (0x46C,2,16), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
+                                                     '<L', (0x46C,2,17), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
                                     },                      0x46C,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
-    'eth_address':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'eth_address':                  (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x450,       (None, '0 <= $ <= 31',                 ('Wifi',        '"EthAddress {}".format($)')) ),
     'eth_address_esp32p4':          (HARDWARE.ESP32P4,
                                                      'B',   0x470,       (None, '0 <= $ <= 31',                 ('Wifi',        '"EthAddress {}".format($)')) ),
 
-    'module_esp32':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'module_esp32':                 (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x474,       (None, None,                           ('Management',  '"Module {}".format($+1 & 0xff)')) ),
     'module_esp32p4':               (HARDWARE.ESP32P4,
                                                      'B',   0x471,       (None, None,                           ('Management',  '"Module {}".format($+1 & 0xff)')) ),
 
-    'ws_width':                     (HARDWARE.ESP   ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'ws_width':                     (HARDWARE.ESP   ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x481,       ([3],  None,                           ('Light',       None)) ),
     'ws_width_esp32p4':             (HARDWARE.ESP32P4,
                                                      'B',   0x472,       ([3],  None,                           ('Light',       None)) ),
-    'serial_delimiter':             (HARDWARE.ESP   ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'serial_delimiter':             (HARDWARE.ESP   ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x451,       (None, None,                           ('Serial',      '"SerialDelimiter {}".format($)')) ),
     'serial_delimiter_esp32p4':     (HARDWARE.ESP32P4,
                                                      'B',   0x475,       (None, None,                           ('Serial',      '"SerialDelimiter {}".format($)')) ),
-    'seriallog_level':              (HARDWARE.ESP   ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'seriallog_level':              (HARDWARE.ESP   ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x452,       (None, '0 <= $ <= 4',                  ('Management',  '"SerialLog {}".format($)')) ),
     'seriallog_level_esp32p4':      (HARDWARE.ESP32P4,
                                                      'B',   0x476,       (None, '0 <= $ <= 4',                  ('Management',  '"SerialLog {}".format($)')) ),
-    'sleep':                        (HARDWARE.ESP   ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'sleep':                        (HARDWARE.ESP   ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x453,       (None, '0 <= $ <= 250',                ('Management',  '"Sleep {}".format($)')) ),
     'sleep_esp32p4':                (HARDWARE.ESP32P4,
                                                      'B',   0x477,       (None, '0 <= $ <= 250',                ('Management',  '"Sleep {}".format($)')) ),
-    'ws_color':                     (HARDWARE.ESP   ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+    'ws_color':                     (HARDWARE.ESP   ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      'B',   0x475,       ([4,3],None,                           ('Light',       None)) ),
     'ws_color_esp32p4':             (HARDWARE.ESP32P4,
                                                      'B',   0x478,       ([4,3],None,                           ('Light',       None)) ),
                                     })
 SETTING_15_0_1_2['user_template_esp32'] = copy.deepcopy(SETTING_14_6_0_1['user_template_esp32'])
 SETTING_15_0_1_2['user_template_esp32'][1].update({
-        'gpio':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
+        'gpio':                     (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32C3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31 | HARDWARE.ESP32C2 | HARDWARE.ESP32C6 | HARDWARE.ESP32C5 | HARDWARE.ESP32C61),
                                                      '<H',  0x3FC,       ([36], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
         'gpio_esp32p4':             (HARDWARE.ESP32P4,
                                                      '<H',  0x3FC,       ([55], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
+        'base_esp32p4':             (HARDWARE.ESP32P4,
+                                                     'B',   0x71F,       (None, None,                           ('Management',  '"Template {{\\\"NAME\\\":\\\"{}\\\",\\\"GPIO\\\":{},\\\"FLAG\\\":{},\\\"BASE\\\":{}}}".format(@["templatename"],@["user_template_esp32"]["gpio_esp32p4"],@["user_template_esp32"]["flag_esp32p4"],$)')), ('$+1','$-1') ),
+        'flag_esp32p4':             (HARDWARE.ESP32P4,
+                                                     '<H',  0x3FC+(2*55),(None, None,                           ('Management',  None)) ),
                                     })
 
 # ======================================================================
@@ -3452,7 +3537,7 @@ SETTING_15_4_0_1['webcam_config2'][1].update({
         'resolution':               (HARDWARE.ESP32, '<L', (0x730,1,29), (None, '0 <= $ <= 1',                  ('Control',     None)) ),
                                     })
 SETTING_15_4_0_1['webcam_config'][1].update({
-        'resolution':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S3 | HARDWARE.ESP32P4),
+        'resolution':               (HARDWARE.ESP32 ^ (HARDWARE.ESP32S2 | HARDWARE.ESP32S3 | HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
                                                      '<l', (0x44C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($ | (@["webcam_config2"]["resolution"] << 4))')) ),
                                     })
 SETTING_15_4_0_1['webcam_config_esp32s3'][1].update({
@@ -3463,8 +3548,24 @@ SETTING_15_4_0_1['webcam_config_esp32p4'][1].update({
         'resolution':               (HARDWARE.ESP32P4,
                                                      '<L', (0x46C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($ | (@["webcam_config2"]["resolution"] << 4))')) ),
                                     })
+SETTING_15_4_0_1['webcam_config_esp32s2'][1].update({
+        'resolution':               (HARDWARE.ESP32S2,
+                                                     '<L', (0x45C,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($ | (@["webcam_config2"]["resolution"] << 4))')) ),
+                                    })
 # ======================================================================
 SETTING_15_6_0_1 = copy.deepcopy(SETTING_15_4_0_1)
+# 0xFBC..0xFCB is a union in Tasmota: depending on the compiled drivers (USE_KEELOQ or USE_TFA_MARBELLA/USE_WIZMOTE/USE_MIEL_HVAC)
+# the same 16 bytes are either keeloq_* or marbella_*/wizmote_comm_id/miel_hvac_mb_*. decode-config can not know which driver
+# was compiled, so both views are mapped. Both views cover the same bytes: if a restore file contains both and only one of them
+# was changed, the value written last (order of keys in the restore file) wins. Edit only one of the two views.
+SETTING_15_6_0_1.update             ({
+    'marbella_serial':              (HARDWARE.ESP,   '<L',  0xFBC,       (None, None,                           ('Sensor',      None)), '"0x{:08x}".format($)' ),
+    'marbella_frequency':           (HARDWARE.ESP,   '<h',  0xFC0,       (None, None,                           ('Sensor',      None)) ),
+    'wizmote_comm_id':              (HARDWARE.ESP,   '<L',  0xFC4,       (None, None,                           ('Management',  None)), '"0x{:08x}".format($)' ),
+    'miel_hvac_mb_baudrate':        (HARDWARE.ESP,   '<H',  0xFC8,       (None, None,                           ('Serial',      None)), ('$ * 300','$ // 300') ),
+    'miel_hvac_mb_address':         (HARDWARE.ESP,   'B',   0xFCA,       (None, '1 <= $ <= 247',                ('Serial',      None)) ),
+    'miel_hvac_mb_sconfig':         (HARDWARE.ESP,   'B',   0xFCB,       (None, None,                           ('Serial',      None)) ),
+                                    })
 SETTING_15_6_0_1['sbflag1'][1].update({
         'miel_hvac_mb_enable':      (HARDWARE.ESP,   '<L', (0xFA0,1,15), (None, '0 <= $ <= 1',                  ('Serial',      '"HVACModbus {}".format($)')) ),
                                     })
@@ -3478,7 +3579,7 @@ SETTING_15_6_0_2.update             ({
                                                                                                                                  '"ShutterInvertWebButtons{} {}".format(#+1,1 if $ & 8 else 0)'))) ),
                                     })
 # ======================================================================
-SETTING_15_6_0_3 = copy.copy(SETTING_15_6_0_2)
+SETTING_15_6_0_3 = copy.deepcopy(SETTING_15_6_0_2)
 SETTING_15_6_0_3.update             ({
     'my_gp_esp32s31':               (HARDWARE.ESP32S31,
                                                      '<H',  0x38C,       ([62], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
@@ -3503,20 +3604,22 @@ SETTING_15_6_0_3.update             ({
                                                      '<L', (0x488,1, 6), (None, None,                           ('Control',     '"WCAEC {}".format($)')) ),
         'aec2':                     (HARDWARE.ESP32S31,
                                                      '<L', (0x488,1, 7), (None, None,                           ('Control',     '"WCAECDSP {}".format($)')) ),
+        'agc':                      (HARDWARE.ESP32S31,
+                                                     '<L', (0x488,1, 8), (None, None,                           ('Control',     '"WCAGC {}".format($)')) ),
         'raw_gma':                  (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,1, 8), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
+                                                     '<L', (0x488,1, 9), (None, None,                           ('Control',     '"WCGammaCorrect {}".format($)')) ),
         'lenc':                     (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,1, 9), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
+                                                     '<L', (0x488,1,10), (None, None,                           ('Control',     '"WCLensCorrect {}".format($)')) ),
         'colorbar':                 (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,1,10), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
+                                                     '<L', (0x488,1,11), (None, None,                           ('Control',     '"WCColorbar {}".format($)')) ),
         'wpc':                      (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,1,11), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
+                                                     '<L', (0x488,1,12), (None, None,                           ('Control',     '"WCWPC {}".format($)')) ),
         'dcw':                      (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,1,12), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
+                                                     '<L', (0x488,1,13), (None, None,                           ('Control',     '"WCDCW {}".format($)')) ),
         'bpc':                      (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,1,13), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
+                                                     '<L', (0x488,1,14), (None, None,                           ('Control',     '"WCBPC {}".format($)')) ),
         'contrast':                 (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,3,18), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
+                                                     '<L', (0x488,3,19), (None, '0 <= $ <= 4',                  ('Control',     '"WCContrast {}".format($-2)')) ),
         'brightness':               (HARDWARE.ESP32S31,
                                                      '<L', (0x488,3,22), (None, '0 <= $ <= 4',                  ('Control',     '"WCBrightness {}".format($-2)')) ),
         'saturation':               (HARDWARE.ESP32S31,
@@ -3524,7 +3627,7 @@ SETTING_15_6_0_3.update             ({
         'resolution':               (HARDWARE.ESP32S31,
                                                      '<L', (0x488,4,28), (None, '0 <= $ <= 10',                 ('Control',     '"WCResolution {}".format($)')) ),
         'feature':                  (HARDWARE.ESP32S31,
-                                                     '<L', (0x488,2,16), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
+                                                     '<L', (0x488,2,17), (None, '0 <= $ <= 2',                  ('Control',     '"WCFeature {}".format($)')) ),
                                     },                      0x488,       (None, None,                           (VIRTUAL,       None)), (None, None) ),
     'eth_address_esp32s31':         (HARDWARE.ESP32S31,
                                                      'B',   0x48C,       (None, '0 <= $ <= 31',                 ('Wifi',        '"EthAddress {}".format($)')) ),
@@ -3544,14 +3647,22 @@ SETTING_15_6_0_3.update             ({
                                                      '<H',  0x494,       ([1],  None,                           ('Management',  '"Ldo{} {}".format(#+1,$)')) ),
     'ldo_mv_esp32p4':               (HARDWARE.ESP32P4,
                                                      '<H',  0x484,       ([2],  None,                           ('Management',  '"Ldo{} {}".format(#+1,$)')) ),
-    'domoticz_relay_idx':           (HARDWARE.ESP ^ (HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
-                                                     '<L',  0x344,       ([4],  None,                           ('Domoticz',    '"DzIdx{} {}".format(#+1,$)')) ),
-    'domoticz_key_idx':             (HARDWARE.ESP ^ (HARDWARE.ESP32P4 | HARDWARE.ESP32S31),
-                                                     '<L',  0x354,       ([4],  None,                           ('Domoticz',    '"DzKeyIdx{} {}".format(#+1,$)')) ),
+    'my_gp_esp32c61':               (HARDWARE.ESP32C61,
+                                                     '<H',  0x3AC,       ([30], None,                           ('Management',  '"Gpio{} {}".format(#, $)')) ),
                                     })
 SETTING_15_6_0_3['user_template_esp32'][1].update({
         'gpio_esp32s31':            (HARDWARE.ESP32S31,
                                                      '<H',  0x40A,       ([62], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
+        'base_esp32s31':            (HARDWARE.ESP32S31,
+                                                     'B',   0x71F,       (None, None,                           ('Management',  '"Template {{\\\"NAME\\\":\\\"{}\\\",\\\"GPIO\\\":{},\\\"FLAG\\\":{},\\\"BASE\\\":{}}}".format(@["templatename"],@["user_template_esp32"]["gpio_esp32s31"],@["user_template_esp32"]["flag_esp32s31"],$)')), ('$+1','$-1') ),
+        'flag_esp32s31':            (HARDWARE.ESP32S31,
+                                                     '<H',  0x40A+(2*62),(None, None,                           ('Management',  None)) ),
+        'base_esp32c61':            (HARDWARE.ESP32C61,
+                                                     'B',   0x71F,       (None, None,                           ('Management',  '"Template {{\\\"NAME\\\":\\\"{}\\\",\\\"GPIO\\\":{},\\\"FLAG\\\":{},\\\"BASE\\\":{}}}".format(@["templatename"],@["user_template_esp32"]["gpio_esp32c61"],@["user_template_esp32"]["flag_esp32c61"],$)')), ('$+1','$-1') ),
+        'gpio_esp32c61':            (HARDWARE.ESP32C61,
+                                                     '<H',  0x3FC,       ([30], None,                           ('Management',  None)), ('1 if $==65504 else $','65504 if $==1 else $')),
+        'flag_esp32c61':            (HARDWARE.ESP32C61,
+                                                     '<H',  0x3FC+(2*30),(None, None,                           ('Management',  None)) ),
                                     })
 # ======================================================================
 SETTING_16_0_0_2 = copy.copy(SETTING_15_6_0_3)
@@ -3559,9 +3670,12 @@ SETTING_16_0_0_2.update             ({
     'bme680_iaq_baseline':          (HARDWARE.ESP,   '<H',  0xEBC,       ([4],  None,                           ('Sensor',      None)) ),
                                     })
 # ======================================================================
-SETTING_16_0_0_4 = copy.copy(SETTING_16_0_0_2)
+SETTING_16_0_0_3 = copy.deepcopy(SETTING_16_0_0_2)
+SETTING_16_0_0_3.pop('gpio16_converted',None)
+# ======================================================================
+SETTING_16_0_0_4 = copy.deepcopy(SETTING_16_0_0_3)
 SETTING_16_0_0_4.update             ({
-    'location_packed':              (HARDWARE.ESP,   'B',   0x3D0,       ([12], None,                           ('Timer',       None)) ),
+    'location_packed':              (HARDWARE.ESP82, 'B',   0x3D0,       ([12], None,                           ('Timer',       None)) ),
                                     })
 SETTING_16_0_0_4['flag6'][1].update ({
         'location_tele':            (HARDWARE.ESP,   '<L', (0xF74,1,20), (None, None,                           ('SetOption',   '"SO166 {}".format($)')) ),
@@ -3573,7 +3687,7 @@ SETTING_16_0_0_5.update              ({
     'sensors2':                     (HARDWARE.ESP,   '<L',  0x720,       ([2],  None,                           ('Management',  'list("{}Sensor{} {}".format("Set" if (# < 1) else "Web", max(#, 1) * 32 + i + 96 + 1, 1 if (int($,0) & (1<<i)) else 0) for i in range(0, 32))')), '"0x{:08x}".format($)' ),
 })
 # ======================================================================
-SETTING_16_0_0_7 = copy.copy(SETTING_16_0_0_5)
+SETTING_16_0_0_7 = copy.deepcopy(SETTING_16_0_0_5)
 SETTING_16_0_0_7['sbflag1'][1].update({
         'range_extender_no_eth':    (HARDWARE.ESP,   '<L', (0xFA0,1,16), (None, '0 <= $ <= 1',                  ('Wifi',        '"RgxEthernet {}".format($)')) ),
                                     })
@@ -3582,6 +3696,7 @@ SETTINGS = [
             (0x10000007,0x1000, SETTING_16_0_0_7),
             (0x10000005,0x1000, SETTING_16_0_0_5),
             (0x10000004,0x1000, SETTING_16_0_0_4),
+            (0x10000003,0x1000, SETTING_16_0_0_3),
             (0x10000002,0x1000, SETTING_16_0_0_2),
             (0x0F060003,0x1000, SETTING_15_6_0_3),
             (0x0F060002,0x1000, SETTING_15_6_0_2),
@@ -3663,6 +3778,7 @@ SETTINGS = [
             (0x09040005,0x1000, SETTING_9_4_0_5),
             (0x09040003,0x1000, SETTING_9_4_0_3),
             (0x09040000,0x1000, SETTING_9_4_0_0),
+            (0x09030103,0x1000, SETTING_9_3_1_3),
             (0x09030102,0x1000, SETTING_9_3_1_2),
             (0x09030101,0x1000, SETTING_9_3_1_1),
             (0x09030001,0x1000, SETTING_9_3_0_1),
@@ -6872,6 +6988,14 @@ def mapping2bin(config, jsonconfig, filename=""):
                 # key must exist in both dict
                 setting_fielddef = config['info']['template'].get(name, None)
                 if setting_fielddef is not None:
+                    # skip unchanged values: several keys may map to the same bytes (e.g. keeloq_* and marbella_*/wizmote_comm_id,
+                    # which are a union in Tasmota), an unchanged key must not overwrite the change of another key
+                    try:
+                        unchanged = get_field(config['decode'], config['info']['hardware'], name, setting_fielddef) == data
+                    except (KeyError, IndexError, TypeError, ValueError, struct.error):
+                        unchanged = False
+                    if unchanged:
+                        continue
                     set_field(_buffer, config['info']['hardware'], name, setting_fielddef, data, addroffset=0, filename=filename)
                 else:
                     if name != 'header':
