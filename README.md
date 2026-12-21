@@ -71,6 +71,10 @@ Using the latest development version of decode-config is only necessary if you a
   * [Using Tasmota binary configuration files](#using-tasmota-binary-configuration-files)
   * [Using JSON editable file](#using-json-editable-file)
   * [Use batch processing](#use-batch-processing)
+* [Python API](#python-api)
+  * [Reading configuration data](#reading-configuration-data)
+  * [Writing configuration data](#writing-configuration-data)
+  * [API options and errors](#api-options-and-errors)
 * [File Formats](#file-formats)
   * [.dmp format](#dmp-format)
   * [.json format](#json-format-1)
@@ -687,6 +691,60 @@ for device in (tasmota1 tasmota2 tasmota3) do decode-config -c my.conf -s %devic
 ```
 
 will produce JSON configuration files for host tasmota1, tasmota2 and tasmota3 using friendly name and Tasmota firmware version for backup filenames.
+
+## Python API
+
+You can import **decode-config** as `decode_config` or run `decode-config.py` directly. Both use the same implementation.
+
+Using the module in your own programs gives you the same functions the command line program uses, without starting a sub-process:
+
+```python
+from decode_config import load_config, save_config, DecodeConfigError
+```
+
+### Reading configuration data
+
+`load_config(source)` reads the configuration from a device (http / mqtt) or a file, exactly like the command line program does, and returns the configuration dictionary. The decoded settings are in the key `groupmapping` - the same data as in a [JSON backup file](#json-format-1):
+
+```python
+config = load_config('tasmota1')
+print(config['groupmapping']['friendlyname'])
+print(config['info']['version'])
+```
+
+The returned dictionary contains the same data the command line program works with: `encode` (encrypted data), `decode` (decrypted data), `header`, `info` (Tasmota version, hardware, data size), `valuemapping` (all settings without conversion) and `groupmapping` (converted settings).
+
+### Writing configuration data
+
+`save_config(source, mapping)` reads the configuration of the source, merges the given mapping into it and writes the result back to the source. The mapping has the format of `groupmapping`, so only the settings you want to change have to be given:
+
+```python
+save_config('tasmota1', {'friendlyname': ['My', 'Device'], 'tele_period': 30})
+```
+
+`save_config()` returns `True` if the data was written to the source and `False` if the source already contains the data (like `--force-restore` not given on the command line).
+
+### API options and errors
+
+Both functions take the source (filename, host or url) as first parameter, like the parameter `--source` of the command line program. Program parameters can be given as keyword arguments by their destination name, e.g. `port`, `username`, `password`, `verbose`, `dryrun`, `forcerestore`, `ignorewarning`:
+
+```python
+save_config('http://tasmota1', {'webserver': 1}, username='admin', password='secret', verbose=True)
+```
+
+In contrast to the command line program the API:
+
+* does not parse program arguments - the parameters of the functions are used instead,
+* does not write to the console - messages are sent to the [python logging module](https://docs.python.org/3/library/logging.html) using the logger `decode_config`,
+* does not exit the program of the caller - errors raise a `DecodeConfigError` which carries the [return code](#program-return-codes) the command line program would have returned,
+* uses the internal state of the program - API calls cannot be executed in parallel or in multiple threads.
+
+```python
+try:
+    save_config('tasmota1', {'ota_url': 'http://server/ota.bin'})
+except DecodeConfigError as err:
+    print(f'{err} - return code {err.exit_code}')
+```
 
 ## File Formats
 

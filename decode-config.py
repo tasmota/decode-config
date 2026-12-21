@@ -122,6 +122,25 @@ EXITCODE_STR = {
     ExitCode.MQTT_CONNECTION_ERROR: 'MQTT connection error'
 }
 
+class DecodeConfigError(RuntimeError):
+    """
+    Error of the python API
+
+    The command line program reports errors by logging them and exiting with an
+    exit code, the python API raises this exception carrying the same exit code.
+    """
+
+    def __init__(self, exit_code, message=None):
+        """
+        @param exit_code:
+            ExitCode / return code of the failed operation
+        @param message:
+            optional message of the failed operation
+        """
+        self.exit_code = exit_code
+        self.message = message
+        super().__init__(f"#{exit_code} {ExitCode.str(exit_code)}" + (f": {message}" if message else ''))
+
 # ======================================================================
 # imports
 # ======================================================================
@@ -148,6 +167,8 @@ try:
     import json
     import math
     import argparse
+    import contextlib
+    import logging
     import configargparse
     import requests
     import urllib
@@ -276,6 +297,9 @@ PARSER = None
 # program arguments, replaced by the result of parseargs() - until then only the values used by log() are available
 ARGS = argparse.Namespace(version=None, ignorewarning=DEFAULTS['common']['ignorewarning'])
 EXIT_CODE = 0
+# log handler of the python API - if set, log() messages are routed to this callable
+# log(status, msg, type_) instead of stderr and log() errors raise DecodeConfigError
+LOG_HANDLER = None
 
 # CONFIG map
 # 'encode'          binary - raw (XOR encoded) configuration data incl. possible file tar header and files
@@ -4162,6 +4186,9 @@ def log(status=0, msg="end", type_=LogType.ERROR, src=None, doexit=None, line=No
         msg type: 'INFO', 'WARNING' or 'ERROR'
     @param doexit:
         True to exit program, otherwise return
+
+    If a LOG_HANDLER is active (set by the python API), the message is routed to
+    this handler and exiting the program is replaced by a DecodeConfigError.
     """
     global EXIT_CODE    # pylint: disable=global-statement
 
@@ -4186,7 +4213,10 @@ def log(status=0, msg="end", type_=LogType.ERROR, src=None, doexit=None, line=No
 
     if src is not None:
         msg = f'{src} ({msg})'
-    message(msg, type_=type_ if status != ExitCode.OK else LogType.INFO if ARGS.version is None else None, status=status, line=line)
+    if LOG_HANDLER is None:
+        message(msg, type_=type_ if status != ExitCode.OK else LogType.INFO if ARGS.version is None else None, status=status, line=line)
+    else:
+        LOG_HANDLER(status, msg, type_)
     if status:
         # keep the last error/warning/restore skipped status - plain messages (status 0 or None) must not reset it
         EXIT_CODE = status
@@ -4197,6 +4227,9 @@ def log(status=0, msg="end", type_=LogType.ERROR, src=None, doexit=None, line=No
     if LogType.ERROR == type_ and doexit is None:
         doexit = True
     if doexit:
+        if LOG_HANDLER is not None:
+            # python API: report the error to the caller instead of exiting the program of the caller
+            raise DecodeConfigError(status, msg)
         log(msg=f"Premature exit - #{status} {ExitCode.str(status)}", type_=None, status=None, line=None)
         sys.exit(status)    # not EXIT_CODE: the log() call above has reset it to None (status=None)
 
@@ -7289,7 +7322,7 @@ def bin2mapping(config, raw=False):
             'platform': platform.platform(),
             'system': f'{platform.system()} {platform.machine()} {platform.release()} {platform.version()}',
             'python': platform.python_version(),
-            'script': f"{os.path.basename(__file__)} v{METADATA['VERSION_BUILD']}"
+            'script': f"{os.path.basename(sys.argv[0])} v{METADATA['VERSION_BUILD']}"
         }
     }
     if ARGS.debug:
@@ -7473,6 +7506,84 @@ def backup(backupfile, backupfileformat, config):
     if fileformat is not None and (ARGS.verbose or ((ARGS.backupfile is not None or ARGS.restorefile is not None) and not ARGS.output)):
         log(msg=f"{dryrun}Backup successful to '{backup_filename}' ({fileformat} format)", type_=LogType.INFO if ARGS.verbose else None)
 
+def log_restore_result(msg):
+    """
+    Log a restore result message if verbose or if a restore/backup file is used without output requested
+
+    @param msg:
+        message to log
+    """
+    if ARGS.verbose or ((ARGS.backupfile is not None or ARGS.restorefile is not None) and not ARGS.output):
+        log(msg=msg, type_=LogType.INFO if ARGS.verbose else None)
+
+
+def add_settings_header(encode_cfg, config):
+    """
+    Add the Tasmota settings file tar header to the configuration data if the
+    data contains appended settings files (USE_UFILESYS)
+
+    @param encode_cfg:
+        binary config data (encrypted)
+    @param config: dict
+        'info': dict about config data (see get_config_info())
+
+    @return:
+        config data with tar header, unchanged if no header is needed
+    """
+    if len(encode_cfg) <= config['info']['template_size']:
+        return encode_cfg
+
+    fsize = len(encode_cfg)
+    header = bytearray(TASM_FILE_SETTINGS.encode() + bytearray(16 - len(TASM_FILE_SETTINGS)))
+    struct.pack_into("<H", header, 14, fsize + 16)
+    return header + encode_cfg
+
+
+def write_source_data(new_encode_cfg, restorefilename):
+    """
+    Write restore data to the source (device by http, device by mqtt or file)
+
+    @param new_encode_cfg:
+        binary config data to restore (encrypted)
+    @param restorefilename:
+        name of the source of the restore data (used for messages only)
+    """
+    dryrun = ""
+    error_code = 0
+    error_str = ""
+    if ARGS.dryrun:
+        if ARGS.verbose:
+            log(msg="Configuration data changed but leaving untouched, simulating writes for dry run", type_=LogType.INFO)
+        dryrun = SIMULATING
+
+    if ARGS.httpsource is not None or ARGS.mqttsource is not None:
+        # write config direct to device via http or mqtt
+        if ARGS.httpsource is not None:
+            target, push = ARGS.httpsource, push_http
+        else:
+            target, push = ARGS.mqttsource, push_mqtt
+        if not ARGS.dryrun:
+            if ARGS.verbose:
+                log(msg=f"{dryrun}Push new data to '{target}' using restore file '{restorefilename}'", type_=LogType.INFO)
+            error_code, error_str = push(new_encode_cfg)
+        if error_code:
+            log(ExitCode.UPLOAD_CONFIG_ERROR, f"Config data upload failed - {error_str}", line=lineno())
+        else:
+            log_restore_result(f"{dryrun}Restore successful to device '{target}' from '{restorefilename}'")
+
+    elif ARGS.filesource is not None:
+        # write config from a file
+        if ARGS.verbose:
+            log(msg=f"{dryrun}Write new data to file '{ARGS.filesource}' using restore file '{restorefilename}'", type_=LogType.INFO)
+        if not ARGS.dryrun:
+            try:
+                with open(ARGS.filesource, "wb") as outputfile:
+                    outputfile.write(new_encode_cfg)
+            except OSError as err:
+                log(ExitCode.INTERNAL_ERROR, f"'{ARGS.filesource}' {err}", line=lineno())
+        log_restore_result(f"{dryrun}Restore successful to file '{ARGS.filesource}' from '{restorefilename}'")
+
+
 def restore(restorefile, backupfileformat, config):
     """
     Restore from file
@@ -7492,13 +7603,6 @@ def restore(restorefile, backupfileformat, config):
     restorefileformat = {'bin': FileType.BIN, 'dmp': FileType.DMP, 'json': FileType.JSON}.get(backupfileformat.lower())
     restorefilename = make_filename(restorefile, restorefileformat, config['valuemapping'])
     filetype = get_filetype(restorefilename)
-
-    def log_restore_result(msg):
-        """
-        Log a restore result message if verbose or if a restore/backup file is used without output requested
-        """
-        if ARGS.verbose or ((ARGS.backupfile is not None or ARGS.restorefile is not None) and not ARGS.output):
-            log(msg=msg, type_=LogType.INFO if ARGS.verbose else None)
 
     def load_restorefile():
         """
@@ -7608,59 +7712,13 @@ def restore(restorefile, backupfileformat, config):
                     f"Restore binary data incompatibility: {restore_source_type} '{restore_source_name}' "
                     f"v'{get_versionstr(version_device)}', restore file '{restorefilename}' v'{get_versionstr(version_new_data)}'")
 
-    def write_restore(new_encode_cfg):
-        """
-        Write restore data to the source (device by http, device by mqtt or file)
-
-        @param new_encode_cfg:
-            binary config data to restore (encrypted)
-        """
-        dryrun = ""
-        error_code = 0
-        error_str = ""
-        if ARGS.dryrun:
-            if ARGS.verbose:
-                log(msg="Configuration data changed but leaving untouched, simulating writes for dry run", type_=LogType.INFO)
-            dryrun = SIMULATING
-
-        if ARGS.httpsource is not None or ARGS.mqttsource is not None:
-            # write config direct to device via http or mqtt
-            if ARGS.httpsource is not None:
-                target, push = ARGS.httpsource, push_http
-            else:
-                target, push = ARGS.mqttsource, push_mqtt
-            if not ARGS.dryrun:
-                if ARGS.verbose:
-                    log(msg=f"{dryrun}Push new data to '{target}' using restore file '{restorefilename}'", type_=LogType.INFO)
-                error_code, error_str = push(new_encode_cfg)
-            if error_code:
-                log(ExitCode.UPLOAD_CONFIG_ERROR, f"Config data upload failed - {error_str}", line=lineno())
-            else:
-                log_restore_result(f"{dryrun}Restore successful to device '{target}' from '{restorefilename}'")
-
-        elif ARGS.filesource is not None:
-            # write config from a file
-            if ARGS.verbose:
-                log(msg=f"{dryrun}Write new data to file '{ARGS.filesource}' using restore file '{restorefilename}'", type_=LogType.INFO)
-            if not ARGS.dryrun:
-                try:
-                    with open(ARGS.filesource, "wb") as outputfile:
-                        outputfile.write(new_encode_cfg)
-                except OSError as err:
-                    log(ExitCode.INTERNAL_ERROR, f"'{ARGS.filesource}' {err}", line=lineno())
-            log_restore_result(f"{dryrun}Restore successful to file '{ARGS.filesource}' from '{restorefilename}'")
-
     new_encode_cfg, jsonconfig = load_restorefile()
     if new_encode_cfg is None:
         return
 
     new_decode_cfg = decrypt_encrypt(new_encode_cfg, has_header=(len(new_encode_cfg) > config['info']['template_size']))
     # add tar header if config contains appended settings
-    if (len(new_encode_cfg) > config['info']['template_size']):
-        fsize = len(new_encode_cfg)
-        header = bytearray(TASM_FILE_SETTINGS.encode() + bytearray(16 - len(TASM_FILE_SETTINGS)))
-        struct.pack_into("<H", header, 14, fsize + 16)
-        new_encode_cfg = header + new_encode_cfg
+    new_encode_cfg = add_settings_header(new_encode_cfg, config)
 
     check_restore_compatibility(new_decode_cfg, jsonconfig)
 
@@ -7668,7 +7726,7 @@ def restore(restorefile, backupfileformat, config):
         # get binary header and template to use
         log(msg=f"Config file contains data of Tasmota v{get_versionstr(config['info']['version'])}", type_=LogType.INFO)
     if ARGS.forcerestore or new_encode_cfg != config['encode']:
-        write_restore(new_encode_cfg)
+        write_source_data(new_encode_cfg, restorefilename)
     else:
         EXIT_CODE = ExitCode.RESTORE_SKIPPED
         log_restore_result("Restore skipped, configuration data unchanged")
@@ -7740,12 +7798,12 @@ def output_tasmotacmnds(tasmotacmnds):
                 cmnds.extend(tasmotacmnds[group])
         output_tasmotasubcmnds(cmnds, ARGS.cmndsort)
 
-def parseargs():
+def build_parser():
     """
-    Program argument parser
+    Build the program argument parser
 
     @return:
-        configargparse.parse_args() result
+        configargparse.ArgumentParser with all program arguments (PARSER)
     """
     class HelpFormatter(configargparse.HelpFormatter):
         """
@@ -8059,7 +8117,22 @@ def parseargs():
                       action='count',
                       help="show program version (and config version if --source is given) and exit")
 
-    _args = PARSER.parse_args()
+    return PARSER
+
+
+def parseargs(argv=None):
+    """
+    Parse the program arguments
+
+    @param argv:
+        program arguments to parse, sys.argv[1:] if None
+
+    @return:
+        configargparse.parse_args() result
+    """
+    build_parser()
+
+    _args = PARSER.parse_args(argv)
 
     if _args.version is not None:
         print(PROG)
@@ -8075,61 +8148,79 @@ def parseargs():
 
     return _args
 
-def main():
-    """
-    Program main: parse arguments, load the Tasmota configuration from the given source,
-    decode it and do backup/restore/output
-    """
-    global ARGS         # pylint: disable=global-statement
-    global EXIT_CODE    # pylint: disable=global-statement
 
-    ARGS = parseargs()
-    if ARGS.shorthelp:
-        shorthelp()
+def resolve_source(args):
+    """
+    Set the source type (file, http or mqtt) in the program arguments depending
+    on the given source(s)
 
+    @param args:
+        program arguments (ARGS)
+
+    @return:
+        program arguments with filesource, httpsource or mqttsource set
+    """
     if not MQTT_MODULE:
-        ARGS.mqttsource = None
+        args.mqttsource = None
 
     # check for ambiguous source parameters
-    if sum(map(lambda i: i is not None, (ARGS.source, ARGS.httpsource, ARGS.mqttsource, ARGS.filesource))) > 1:
+    if sum(map(lambda i: i is not None, (args.source, args.httpsource, args.mqttsource, args.filesource))) > 1:
         log(ExitCode.ARGUMENT_ERROR, "I am confused! Several sources were given by -s, -d or -f parameter. Limit source to a single one", line=lineno())
 
-    # default no configuration available
-    CONFIG['encode'] = None
-
-    if ARGS.debug:
-        # Check whole setting definition
-        check_setting_definition()
-
     # set the source type based on the criteria
-    if ARGS.source is not None:
+    if args.source is not None:
         # check source args
-        url_parts = urllib.parse.urlparse(urllib.parse.quote(ARGS.source, safe='/:@'))
+        url_parts = urllib.parse.urlparse(urllib.parse.quote(args.source, safe='/:@'))
         # http(s)
-        #   ARGS.source = http(s)://<user>:<password>@tasmota:<port>
+        #   args.source = http(s)://<user>:<password>@tasmota:<port>
         if url_parts.scheme in ('http', 'https'):
-            ARGS.httpsource = ARGS.source
+            args.httpsource = args.source
 
         # mqtt(s)
-        #   ARGS.source = mqtt(s)://<user>:<password>@tasmota:<port>
+        #   args.source = mqtt(s)://<user>:<password>@tasmota:<port>
         elif MQTT_MODULE and url_parts.scheme in ('mqtt', 'mqtts'):
-            ARGS.mqttsource = ARGS.source
+            args.mqttsource = args.source
 
         # file:
-        #   ARGS.source = file:// or (not http(s)and not mqtt(s) and <source> exists)
+        #   args.source = file:// or (not http(s)and not mqtt(s) and <source> exists)
         elif url_parts.scheme in ('file',) or (
-            ARGS.httpsource is None and
-            ARGS.mqttsource is None and
-            os.path.isfile(ARGS.source) and
-            get_filetype(ARGS.source) == FileType.DMP
+            args.httpsource is None and
+            args.mqttsource is None and
+            os.path.isfile(args.source) and
+            get_filetype(args.source) == FileType.DMP
             ):
-            ARGS.filesource = ARGS.source
+            args.filesource = args.source
         else:
-            ARGS.httpsource = ARGS.source
+            args.httpsource = args.source
 
-    sources = sum(map(lambda i: i is not None, (ARGS.source, ARGS.httpsource, ARGS.mqttsource, ARGS.filesource)))
-    if 0 == sources and ARGS.version is None:
-        shorthelp()
+    return args
+
+
+def source_info(args):
+    """
+    Get label and name of the source given in the program arguments
+
+    @param args:
+        program arguments (ARGS)
+
+    @return:
+        source label ('Device ', 'Data ' or 'File ') and source name
+    """
+    source_label = 'Device ' if args.httpsource is not None else 'Data ' if args.mqttsource is not None else 'File '
+    source_name = args.httpsource if args.httpsource is not None else args.mqttsource if args.mqttsource is not None else args.filesource
+    return source_label, source_name
+
+
+def read_source_data():
+    """
+    Read the configuration data from the source given in ARGS, decrypt it and
+    store the data and the configuration info in CONFIG
+
+    @return:
+        True if configuration data was read, otherwise False
+    """
+    # default no configuration available
+    CONFIG['encode'] = None
 
     # souce is a file: pull config from Tasmota file
     if ARGS.filesource is not None:
@@ -8143,6 +8234,115 @@ def main():
     if ARGS.mqttsource is not None:
         CONFIG['encode'] = pull_mqtt()
 
+    if CONFIG['encode'] is None:
+        return False
+
+    if len(CONFIG['encode']) == 0:
+        source_label, source_name = source_info(ARGS)
+        log(ExitCode.FILE_READ_ERROR,
+            f"Unable to read configuration data from {source_label}'{source_name}'",
+            line=lineno())
+
+    # decrypt Tasmota config
+    if config_has_settings_header(CONFIG['encode']):
+        # config contains USE_UFILESYS tar header and trailing files
+        CONFIG['header'] = CONFIG['encode'][0:16]
+        CONFIG['decode'] = decrypt_encrypt(CONFIG['encode'][16:], has_header=True)
+        # check length with given header info
+        if len(CONFIG['decode']) > config_settings_size(CONFIG):
+            # may be processed
+            log(ExitCode.DATA_SIZE_MISMATCH, f"Number of bytes read does not match with header information - read {len(CONFIG['decode'])}, expected {config_settings_size(CONFIG)} byte", type_=LogType.WARNING, line=lineno())
+        elif len(CONFIG['decode']) < config_settings_size(CONFIG):
+            # less number of bytes can not be processed
+            log(ExitCode.DATA_SIZE_MISMATCH, f"Number of bytes read does not match with header information, to small to process - read {len(CONFIG['decode'])}, expected {config_settings_size(CONFIG)} byte", line=lineno())
+    else:
+        # legacy config
+        CONFIG['header'] = None
+        CONFIG['decode'] = decrypt_encrypt(CONFIG['encode'], has_header=False)
+
+    # config dict
+    CONFIG['info'] = get_config_info(CONFIG['decode'])
+
+    return True
+
+
+def check_config_version():
+    """
+    Check the Tasmota version of the read configuration data against the versions
+    supported by this program and log a warning if the data is newer
+    """
+    if 'info' not in CONFIG:
+        return
+
+    if CONFIG['info']['version'] is None:
+        return
+
+    if ARGS.verbose or ARGS.version is not None:
+        source_label, source_name = source_info(ARGS)
+        log(msg=f"{source_label}'{source_name}' is using Tasmota v{get_versionstr(CONFIG['info']['version'])} on {HARDWARE.str(CONFIG['info']['hardware'])}",
+            type_=LogType.INFO if ARGS.version is None else None)
+
+    supported_version = sorted(SETTINGS, key=lambda s: s[0], reverse=True)[0][0]
+    if CONFIG['info']['version'] > supported_version and not ARGS.ignorewarning:
+        try:
+            columns = os.get_terminal_size()[0]
+        except OSError:
+            columns = 80
+        log(ExitCode.UNSUPPORTED_VERSION, \
+            "\n           ".join(textwrap.wrap(\
+            "Tasmota configuration data v{} currently unsupported! "
+            "The read configuration data is newer than the last supported v{} by this program. "
+            "Newer Tasmota versions may contain changed data structures so that the data with "
+            "older versions may become incompatible. You can force proceeding at your own risk "
+            "by appending the parameter '--ignore-warnings'. "
+            "Be warned: Forcing can lead to unpredictable results for your Tasmota device. "
+            "In the worst case, your Tasmota device  will not respond and you will have to flash "
+            "it again using the serial interface. If you are unsure and do not know the  changes "
+            "in the configuration structure, you may able to use the developer version of this "
+            "program from https://github.com/tasmota/decode-config/tree/development.", \
+            columns - 16)) \
+            .format(get_versionstr(CONFIG['info']['version']), get_versionstr(supported_version)),
+            type_=LogType.WARNING)
+
+
+def decode_config_data():
+    """
+    Decode the configuration data in CONFIG into the mapping dictionaries
+    'valuemapping' and 'groupmapping' of CONFIG
+
+    The full mapped data is needed as base for the function macros used while
+    decoding the converted mapping
+    """
+    # first we need full mapped data for function macros in 2. step
+    CONFIG['valuemapping'] = bin2mapping(CONFIG, raw=True)
+    # second decode data using function macros
+    CONFIG['groupmapping'] = bin2mapping(CONFIG, raw=False)
+
+
+def main():
+    """
+    Program main: parse arguments, load the Tasmota configuration from the given source,
+    decode it and do backup/restore/output
+    """
+    global ARGS         # pylint: disable=global-statement
+    global EXIT_CODE    # pylint: disable=global-statement
+
+    ARGS = parseargs()
+    if ARGS.shorthelp:
+        shorthelp()
+
+    resolve_source(ARGS)
+
+    if ARGS.debug:
+        # Check whole setting definition
+        check_setting_definition()
+
+    sources = sum(map(lambda i: i is not None, (ARGS.source, ARGS.httpsource, ARGS.mqttsource, ARGS.filesource)))
+    if 0 == sources and ARGS.version is None:
+        shorthelp()
+
+    read_source_data()
+
     if sources > 0:
         if CONFIG['encode'] is None:
             # no config source given
@@ -8151,69 +8351,11 @@ def main():
             print(PARSER.epilog)
             sys.exit(ExitCode.OK)
 
-        if len(CONFIG['encode']) == 0:
-            source_label = 'Device ' if ARGS.httpsource is not None else 'Data ' if ARGS.mqttsource is not None else 'File '
-            source_name = ARGS.httpsource if ARGS.httpsource is not None else ARGS.mqttsource if ARGS.mqttsource is not None else ARGS.filesource
-            log(ExitCode.FILE_READ_ERROR,
-                f"Unable to read configuration data from {source_label}'{source_name}'",
-                line=lineno())
-
-        # decrypt Tasmota config
-        if config_has_settings_header(CONFIG['encode']):
-            # config contains USE_UFILESYS tar header and trailing files
-            CONFIG['header'] = CONFIG['encode'][0:16]
-            CONFIG['decode'] = decrypt_encrypt(CONFIG['encode'][16:], has_header=True)
-            # check length with given header info
-            if len(CONFIG['decode']) > config_settings_size(CONFIG):
-                # may be processed
-                log(ExitCode.DATA_SIZE_MISMATCH, f"Number of bytes read does not match with header information - read {len(CONFIG['decode'])}, expected {config_settings_size(CONFIG)} byte", type_=LogType.WARNING, line=lineno())
-            elif len(CONFIG['decode']) < config_settings_size(CONFIG):
-                # less number of bytes can not be processed
-                log(ExitCode.DATA_SIZE_MISMATCH, f"Number of bytes read does not match with header information, to small to process - read {len(CONFIG['decode'])}, expected {config_settings_size(CONFIG)} byte", line=lineno())
-        else:
-            # legacy config
-            CONFIG['header'] = None
-            CONFIG['decode'] = decrypt_encrypt(CONFIG['encode'], has_header=False)
-
-        # config dict
-        CONFIG['info'] = get_config_info(CONFIG['decode'])
-
     # check version compatibility
-    if 'info' in CONFIG:
-        if CONFIG['info']['version'] is not None:
-            if ARGS.verbose or ARGS.version is not None:
-                source_label = 'Device ' if ARGS.httpsource is not None else 'Data ' if ARGS.mqttsource is not None else 'File '
-                source_name = ARGS.httpsource if ARGS.httpsource is not None else ARGS.mqttsource if ARGS.mqttsource is not None else ARGS.filesource
-                log(msg=f"{source_label}'{source_name}' is using Tasmota v{get_versionstr(CONFIG['info']['version'])} on {HARDWARE.str(CONFIG['info']['hardware'])}",
-                    type_=LogType.INFO if ARGS.version is None else None)
-            supported_version = sorted(SETTINGS, key=lambda s: s[0], reverse=True)[0][0]
-            if CONFIG['info']['version'] > supported_version and not ARGS.ignorewarning:
-                try:
-                    columns = os.get_terminal_size()[0]
-                except OSError:
-                    columns = 80
-                log(ExitCode.UNSUPPORTED_VERSION, \
-                    "\n           ".join(textwrap.wrap(\
-                    "Tasmota configuration data v{} currently unsupported! "
-                    "The read configuration data is newer than the last supported v{} by this program. "
-                    "Newer Tasmota versions may contain changed data structures so that the data with "
-                    "older versions may become incompatible. You can force proceeding at your own risk "
-                    "by appending the parameter '--ignore-warnings'. "
-                    "Be warned: Forcing can lead to unpredictable results for your Tasmota device. "
-                    "In the worst case, your Tasmota device  will not respond and you will have to flash "
-                    "it again using the serial interface. If you are unsure and do not know the  changes "
-                    "in the configuration structure, you may able to use the developer version of this "
-                    "program from https://github.com/tasmota/decode-config/tree/development.", \
-                    columns - 16)) \
-                    .format(get_versionstr(CONFIG['info']['version']), get_versionstr(supported_version)),
-                    type_=LogType.WARNING)
+    check_config_version()
 
     if ARGS.version is None:
-        # decode into mapping dictionary
-        # first we need full mapped data for function macros in 2. step
-        CONFIG['valuemapping'] = bin2mapping(CONFIG, raw=True)
-        # second decode data using function macros
-        CONFIG['groupmapping'] = bin2mapping(CONFIG, raw=False)
+        decode_config_data()
 
     if ARGS.version is not None:
         sys.exit(ExitCode.OK)
@@ -8240,6 +8382,191 @@ def main():
         # ignored warnings are no error - but 'restore skipped' is no warning and still returned
         EXIT_CODE = ExitCode.OK
     sys.exit(EXIT_CODE)
+
+# ======================================================================
+# python API
+# ======================================================================
+"""
+Python API of decode-config
+
+The functions of this section provide the functionality of the command line
+program for python programs:
+
+    load_config(source)          - read the configuration of a device or file
+    save_config(source, mapping) - write a configuration mapping to a device or file
+
+In contrast to the command line program the API
+  * does not parse program arguments, the options of the functions are used instead,
+  * does not write to stdout/stderr, log messages are routed to the python logging
+    module (logger 'decode_config'),
+  * does not exit the program of the caller, errors raise DecodeConfigError carrying
+    the return code the command line program would return.
+
+The API uses the same module globals as the command line program (ARGS, CONFIG,
+EXIT_CODE), API calls can therefore not be executed in parallel.
+"""
+
+LOGGER = logging.getLogger('decode_config')
+
+
+def log_to_logger(status, msg, type_):
+    """
+    Log a program message to the python logging module - LOG_HANDLER of the API
+
+    @param status:
+        the exit status program returns to caller
+    @param msg:
+        the msg logged
+    @param type_:
+        msg type: 'INFO', 'WARNING' or 'ERROR'
+    """
+    if LogType.ERROR == type_:
+        LOGGER.error("%s%s", f"{ExitCode.str(status)}: " if status else "", msg)
+    elif LogType.WARNING == type_:
+        LOGGER.warning("%s", msg)
+    else:
+        LOGGER.info("%s", msg)
+
+
+def make_args(source=None, **options):
+    """
+    Build the program arguments of an API call using the defaults of the
+    command line program
+
+    @param source:
+        source (filename, host or url) as parameter --source of the command line program
+    @param options:
+        optional program arguments given by name, e.g. port, username, password, verbose,
+        dryrun, forcerestore, ignorewarning - the names are the destinations of the
+        parameters of the command line program
+
+    @return:
+        argparse.Namespace with the program arguments
+    """
+    args = build_parser().parse_args([])
+    args.source = source
+
+    for name, value in options.items():
+        if not hasattr(args, name):
+            raise DecodeConfigError(ExitCode.ARGUMENT_ERROR, f"unknown parameter '{name}'")
+        setattr(args, name, value)
+
+    return args
+
+
+@contextlib.contextmanager
+def api_call(source=None, **options):
+    """
+    Context manager of a single API call: set the program arguments, reset the
+    program state and replace the log()/sys.exit() error handling of the command
+    line program by DecodeConfigError exceptions
+
+    @param source:
+        source (filename, host or url) as parameter --source of the command line program
+    @param options:
+        optional program arguments, see make_args()
+
+    @return:
+        context manager providing the program arguments
+    """
+    global ARGS         # pylint: disable=global-statement
+    global CONFIG       # pylint: disable=global-statement
+    global EXIT_CODE    # pylint: disable=global-statement
+    global LOG_HANDLER  # pylint: disable=global-statement
+
+    saved_args, saved_config, saved_exit_code, saved_log_handler = ARGS, CONFIG, EXIT_CODE, LOG_HANDLER
+
+    ARGS = make_args(source, **options)
+    CONFIG = {}
+    EXIT_CODE = ExitCode.OK
+    LOG_HANDLER = log_to_logger
+
+    try:
+        yield ARGS
+    except SystemExit as err:
+        # an API call must never exit the program of the caller
+        exit_code = err.code if isinstance(err.code, int) else EXIT_CODE
+        raise DecodeConfigError(exit_code, ExitCode.str(exit_code)) from err
+    finally:
+        ARGS, CONFIG, EXIT_CODE, LOG_HANDLER = saved_args, saved_config, saved_exit_code, saved_log_handler
+
+
+def load_config(source, **options):
+    """
+    Read the Tasmota configuration of a device or file
+
+    @param source:
+        source (filename, host or url) as parameter --source of the command line program
+    @param options:
+        optional program arguments, see make_args()
+
+    @return:
+        configuration dict (see CONFIG map description) containing 'encode',
+        'decode', 'header', 'info', 'valuemapping' and 'groupmapping'
+    """
+    with api_call(source, **options) as args:
+        resolve_source(args)
+
+        if not read_source_data():
+            raise DecodeConfigError(ExitCode.ARGUMENT_ERROR, f"no configuration data found for source '{args.source}'")
+
+        # check version compatibility
+        check_config_version()
+
+        # decode into mapping dictionaries
+        decode_config_data()
+
+        return CONFIG
+
+
+def save_config(source, mapping, **options):
+    """
+    Write a configuration mapping to a Tasmota device or file
+
+    The configuration data of the source is read, the given mapping is merged
+    into it and the result is written back to the source.
+
+    @param source:
+        source (filename, host or url) as parameter --source of the command line program
+    @param mapping:
+        configuration mapping to write, in the format of 'groupmapping'
+    @param options:
+        optional program arguments, see make_args(), e.g. forcerestore, dryrun
+
+    @return:
+        True if the configuration data was written to the source,
+        False if the source already contains the data (restore skipped)
+    """
+    global EXIT_CODE    # pylint: disable=global-statement
+
+    with api_call(source, **options) as args:
+        resolve_source(args)
+
+        if not read_source_data():
+            raise DecodeConfigError(ExitCode.ARGUMENT_ERROR, f"no configuration data found for source '{args.source}'")
+
+        # check version compatibility
+        check_config_version()
+
+        # decode into mapping dictionaries, needed as base for the given mapping
+        decode_config_data()
+
+        new_decode_cfg = mapping2bin(CONFIG, mapping, "<mapping>")
+        if new_decode_cfg is None:
+            raise DecodeConfigError(EXIT_CODE, f"configuration mapping could not be converted for source '{args.source}'")
+
+        new_encode_cfg = decrypt_encrypt(new_decode_cfg, has_header=(len(new_decode_cfg) > CONFIG['info']['template_size']))
+        new_encode_cfg = add_settings_header(new_encode_cfg, CONFIG)
+
+        if not args.forcerestore and new_encode_cfg == CONFIG['encode']:
+            EXIT_CODE = ExitCode.RESTORE_SKIPPED
+            log_restore_result("Restore skipped, configuration data unchanged")
+            return False
+
+        write_source_data(new_encode_cfg, "<mapping>")
+
+        return True
+
 
 if __name__ == "__main__":
     main()

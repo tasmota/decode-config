@@ -1,7 +1,7 @@
 from typing import List
 import setuptools
 
-decode_config = __import__('decode-config')
+decode_config = __import__('decode_config')
 
 
 def get_long_description() -> str:
@@ -31,5 +31,11 @@ setuptools.setup(
     long_description_content_type = 'text/markdown',
     install_requires = get_required(),
     python_requires = '>=3.7',
-    scripts = ['decode-config.py']
+    py_modules = ['decode-config', 'decode_config'],
+    scripts = ['decode-config.py'],
+    entry_points = {
+        'console_scripts': [
+            'decode-config = decode_config:main'
+        ]
+    }
 )
