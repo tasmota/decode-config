@@ -4855,7 +4855,7 @@ def get_filetype(filename):
 
     # try filename
     try:
-        with open(filename, "r") as file:
+        with open(filename, "r", encoding="utf-8-sig") as file:
             try:
                 # try reading as json
                 json.load(file)
@@ -7551,7 +7551,7 @@ def restore(restorefile, backupfileformat, config):
             if ARGS.verbose:
                 log(msg=f"Reading restore file '{restorefilename}' (JSON format)", type_=LogType.INFO)
             try:
-                with open(restorefilename, "r", encoding=STR_CODING) as restorefp:
+                with open(restorefilename, "r", encoding="utf-8-sig") as restorefp:
                     jsonconfig = json.load(restorefp)
             except ValueError as err:
                 log(ExitCode.JSON_READ_ERROR, f"File '{restorefilename}' invalid JSON: {err}", line=lineno())
