@@ -420,6 +420,8 @@ based on this dictionary.
             of the struct members. The member <baseaddr> are relative to the file start (the crc32 at 0x000 is
             recalculated on restore, the member needs the converter (False, False)). The definitions are historized with
             the SETTING_x like the config data. The file is only decoded if its size matches the struct size of the SETTING_x.
+            The members can define Tasmota commands like any other field. Within the commands @["name"] refers to the
+            members of the same file. Commands of the setting files replace commands with the same name from the config data.
 
         Common definitions
 
@@ -676,7 +678,36 @@ def pick_fields(fields, namespace):
 # Tasmota configuration data definition
 # ----------------------------------------------------------------------
 # global objects used by eval(<tasmotacmnd>)
+def shutter_button_cmnd(button, index):
+    """
+    Build ShutterButton command from an ESP32 shutter_button setting file entry (xdrv_27_esp32_shutter.ino)
+
+    @param button: dict
+        shutter_button element: enabled, mqtt_all, shutter_number, position[4]
+    @param index: int
+        index of the button element (0..31)
+
+    @return:
+        Tasmota ShutterButton command or None if button is not enabled
+    """
+    if not button.get('enabled', 0):
+        return None
+    tokens = []
+    for pos in button['position']:
+        if pos['pos_incrdecr']:
+            token = ('++' if pos['pos_incrdecr'] > 0 else '--') + str(abs(pos['pos_incrdecr']))
+        else:
+            token = str(pos['pos'])
+        if pos['tilt_incrdecr']:
+            token += '/' + ('++' if pos['tilt_incrdecr'] > 0 else '--') + str(abs(pos['tilt_incrdecr']))
+        elif pos['tilt'] != -128:
+            token += '/' + str(pos['tilt'])
+        tokens.append(token)
+    flags = [str(1 if pos['mqtt_broadcast'] else 0) for pos in button['position']]
+    return f"ShutterButton{button['shutter_number'] + 1} {index + 1} {' '.join(tokens)} {' '.join(flags)} {1 if button['mqtt_all'] else 0}"
+
 SETTING_OBJECTS = {
+    'shutter_button_cmnd': shutter_button_cmnd,
     'socket': socket,
     'struct': struct,
     'time': time,
@@ -2988,25 +3019,25 @@ SETTING_13_0_0_2.update             ({
         'energy_kWhdoy':            (HARDWARE.ESP32, '<H',  0x006, (None, None, (VIRTUAL, None))),
         'energy_kWhtotal_time':     (HARDWARE.ESP32, '<L',  0x008, (None, None, (VIRTUAL, None))),
         'flag':                     (HARDWARE.ESP32, '<H',  0x00C, (None, None, (VIRTUAL, None))),
-        'gui_display':              (HARDWARE.ESP32, 'B',   0x00E, (None, None, (VIRTUAL, None))),
-        'gui_cols':                 (HARDWARE.ESP32, 'B',   0x00F, (None, None, (VIRTUAL, None))),
+        'gui_display':              (HARDWARE.ESP32, 'B',   0x00E, (None, None, ('Power', '"EnergyDisplay {}".format($)'))),
+        'gui_cols':                 (HARDWARE.ESP32, 'B',   0x00F, (None, '1 <= $ <= 8', ('Power', '"EnergyCols {}".format($)'))),
         'spare32_1':                (HARDWARE.ESP32, '<L',  0x010, (None, None, (VIRTUAL, None))),
         'spare32_2':                (HARDWARE.ESP32, '<L',  0x014, (None, None, (VIRTUAL, None))),
         'spare32_3':                (HARDWARE.ESP32, '<L',  0x018, (None, None, (VIRTUAL, None))),
         'spare32_4':                (HARDWARE.ESP32, '<L',  0x01C, (None, None, (VIRTUAL, None))),
-        'power_calibration':        (HARDWARE.ESP32, '<L',  0x020, ([8], None, (VIRTUAL, None))),
-        'voltage_calibration':      (HARDWARE.ESP32, '<L',  0x040, ([8], None, (VIRTUAL, None))),
-        'current_calibration':      (HARDWARE.ESP32, '<L',  0x060, ([8], None, (VIRTUAL, None))),
-        'frequency_calibration':    (HARDWARE.ESP32, '<L',  0x080, ([8], None, (VIRTUAL, None))),
-        'energy_today_kWh':         (HARDWARE.ESP32, '<f',  0x0A0, ([8], None, (VIRTUAL, None)), float32read),
-        'energy_yesterday_kWh':     (HARDWARE.ESP32, '<f',  0x0C0, ([8], None, (VIRTUAL, None)), float32read),
-        'energy_total_kWh':         (HARDWARE.ESP32, '<f',  0x0E0, ([8], None, (VIRTUAL, None)), float32read),
-        'energy_export_kWh':        (HARDWARE.ESP32, '<f',  0x100, ([8], None, (VIRTUAL, None)), float32read),
-        'power_delta':              (HARDWARE.ESP32, '<H',  0x120, ([8], None, (VIRTUAL, None))),
-        'tariff':                   (HARDWARE.ESP32, '<H',  0x130, ([4, 2], None, (VIRTUAL, None))),
+        'power_calibration':        (HARDWARE.ESP32, '<L',  0x020, ([8], None, ('Power', '"PowerCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'voltage_calibration':      (HARDWARE.ESP32, '<L',  0x040, ([8], None, ('Power', '"VoltageCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'current_calibration':      (HARDWARE.ESP32, '<L',  0x060, ([8], None, ('Power', '"CurrentCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'frequency_calibration':    (HARDWARE.ESP32, '<L',  0x080, ([8], None, ('Power', '"FrequencyCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'energy_today_kWh':         (HARDWARE.ESP32, '<f',  0x0A0, ([8], None, ('Power', '"EnergyToday{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'energy_yesterday_kWh':     (HARDWARE.ESP32, '<f',  0x0C0, ([8], None, ('Power', '"EnergyYesterday{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'energy_total_kWh':         (HARDWARE.ESP32, '<f',  0x0E0, ([8], None, ('Power', '"EnergyTotal{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'energy_export_kWh':        (HARDWARE.ESP32, '<f',  0x100, ([8], None, ('Power', '"EnergyExportActive{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'power_delta':              (HARDWARE.ESP32, '<H',  0x120, ([8], '0 <= $ <= 32000', ('Power', '"PowerDelta{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+        'tariff':                   (HARDWARE.ESP32, '<H',  0x130, ([4, 2], '0 <= $ <= 1439', ('Power', '"Tariff{} {}:{:02d},{}:{:02d}".format(#[0]+1, @["tariff"][#[0]][0]//60, @["tariff"][#[0]][0]%60, @["tariff"][#[0]][1]//60, @["tariff"][#[0]][1]%60) if (#[0] < 2 and #[1] == 0) else None'))),
         'energy_usage':             (HARDWARE.ESP32, {
-            'usage_total_kWh':          (HARDWARE.ESP32, '<f',  0x140, ([4], None, (VIRTUAL, None)), float32read),
-            'return_total_kWh':         (HARDWARE.ESP32, '<f',  0x150, ([4], None, (VIRTUAL, None)), float32read),
+            'usage_total_kWh':          (HARDWARE.ESP32, '<f',  0x140, ([4], None, ('Power', '"EnergyUsage {},{}".format(int(round($ * 1000)), int(round(@["energy_usage"]["usage_total_kWh"][1] * 1000))) if # == 0 else None')), float32read),
+            'return_total_kWh':         (HARDWARE.ESP32, '<f',  0x150, ([4], None, ('Power', '"EnergyExport {},{}".format(int(round($ * 1000)), int(round(@["energy_usage"]["return_total_kWh"][1] * 1000))) if # == 0 else None')), float32read),
             'last_return_total_kWh':    (HARDWARE.ESP32, '<f',  0x160, (None, None, (VIRTUAL, None)), float32read),
             'last_usage_total_kWh':     (HARDWARE.ESP32, '<f',  0x164, (None, None, (VIRTUAL, None)), float32read),
                                     }, 0x140, (None, None, (VIRTUAL, None)), (None, None) ),
@@ -3017,20 +3048,20 @@ SETTING_13_0_0_2.update             ({
         'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
         'spare':                    (HARDWARE.ESP32, '<H',  0x006, (None, None, (VIRTUAL, None))),
         'shutter_accuracy':         (HARDWARE.ESP32, 'B',   0x008, (None, None, (VIRTUAL, None))),
-        'shutter_mode':             (HARDWARE.ESP32, 'B',   0x009, (None, None, (VIRTUAL, None))),
-        'shutter_motorstop':        (HARDWARE.ESP32, '<H',  0x00A, (None, None, (VIRTUAL, None))),
-        'open_velocity_max':        (HARDWARE.ESP32, '<H',  0x00C, (None, None, (VIRTUAL, None))),
-        'shutter_tilt_config':      (HARDWARE.ESP32, 'b',   0x00E, ([5, 16], None, (VIRTUAL, None))),
+        'shutter_mode':             (HARDWARE.ESP32, 'B',   0x009, (None, '0 <= $ <= 8', ('Shutter', '"ShutterMode {}".format($)'))),
+        'shutter_motorstop':        (HARDWARE.ESP32, '<H',  0x00A, (None, None, ('Shutter', '"ShutterMotorStop {}".format($)'))),
+        'open_velocity_max':        (HARDWARE.ESP32, '<H',  0x00C, (None, '1 <= $ <= 20000', ('Shutter', '"ShutterFrequency {}".format($)'))),
+        'shutter_tilt_config':      (HARDWARE.ESP32, 'b',   0x00E, ([5, 16], None, ('Shutter', '"ShutterTiltConfig{} {} {} {} {} {}".format(#[1]+1, $, @["shutter_tilt_config"][1][#[1]], @["shutter_tilt_config"][2][#[1]], @["shutter_tilt_config"][3][#[1]], @["shutter_tilt_config"][4][#[1]]) if (#[0] == 0 and @["shutter_startrelay"][#[1]] > 0) else None'))),
         'shutter_tilt_pos':         (HARDWARE.ESP32, 'b',   0x05E, ([16], None, (VIRTUAL, None))),
-        'shutter_opentime':         (HARDWARE.ESP32, '<H',  0x06E, ([16], None, (VIRTUAL, None))),
-        'shutter_closetime':        (HARDWARE.ESP32, '<H',  0x08E, ([16], None, (VIRTUAL, None))),
-        'shuttercoeff':             (HARDWARE.ESP32, '<h',  0x0AE, ([5, 16], None, (VIRTUAL, None))),
-        'shutter_options':          (HARDWARE.ESP32, 'B',   0x14E, ([16], None, (VIRTUAL, None))),
-        'shutter_set50percent':     (HARDWARE.ESP32, 'B',   0x15E, ([16], None, (VIRTUAL, None))),
-        'shutter_position':         (HARDWARE.ESP32, 'B',   0x16E, ([16], None, (VIRTUAL, None))),
-        'shutter_startrelay':       (HARDWARE.ESP32, 'B',   0x17E, ([16], None, (VIRTUAL, None))),
-        'shutter_motordelay':       (HARDWARE.ESP32, 'B',   0x18E, ([16], None, (VIRTUAL, None))),
-        'shutter_pwmrange':         (HARDWARE.ESP32, '<H',  0x19E, ([2, 16], None, (VIRTUAL, None))),
+        'shutter_opentime':         (HARDWARE.ESP32, '<H',  0x06E, ([16], None, ('Shutter', '"ShutterOpenDuration{} {:.1f}".format(#+1, float($)/10.0) if @["shutter_startrelay"][#] > 0 else None'))),
+        'shutter_closetime':        (HARDWARE.ESP32, '<H',  0x08E, ([16], None, ('Shutter', '"ShutterCloseDuration{} {:.1f}".format(#+1, float($)/10.0) if @["shutter_startrelay"][#] > 0 else None'))),
+        'shuttercoeff':             (HARDWARE.ESP32, '<h',  0x0AE, ([5, 16], None, ('Shutter', '"ShutterCalibration{} {} {} {} {} {}".format(#[1]+1, $, @["shuttercoeff"][1][#[1]], @["shuttercoeff"][2][#[1]], @["shuttercoeff"][3][#[1]], @["shuttercoeff"][4][#[1]]) if (#[0] == 0 and @["shutter_startrelay"][#[1]] > 0 and $ > 0) else None'))),
+        'shutter_options':          (HARDWARE.ESP32, 'B',   0x14E, ([16], None, ('Shutter', ('"ShutterInvert{} {}".format(#+1, 1 if $ & 1 else 0) if @["shutter_startrelay"][#] > 0 else None', '"ShutterLock{} {}".format(#+1, 1 if $ & 2 else 0) if @["shutter_startrelay"][#] > 0 else None', '"ShutterOpenEndStopTime{} {}".format(#+1, 1 if $ & 4 else 0) if @["shutter_startrelay"][#] > 0 else None', '"ShutterInvertWebButtons{} {}".format(#+1, 1 if $ & 8 else 0) if @["shutter_startrelay"][#] > 0 else None', '"ShutterStopRelay{} {}".format(#+1, 1 if $ & 16 else 0) if @["shutter_startrelay"][#] > 0 else None', '"ShutterCloseEndStopTime{} {}".format(#+1, 1 if $ & 32 else 0) if @["shutter_startrelay"][#] > 0 else None')))),
+        'shutter_set50percent':     (HARDWARE.ESP32, 'B',   0x15E, ([16], None, ('Shutter', '"ShutterSetHalfway{} {}".format(#+1, 100 - $ if @["shutter_options"][#] & 1 else $) if (@["shutter_startrelay"][#] > 0 and $ != 50) else None'))),
+        'shutter_position':         (HARDWARE.ESP32, 'B',   0x16E, ([16], None, ('Shutter', '"ShutterSetPosition{} {}".format(#+1, 100 - $ if @["shutter_options"][#] & 1 else $) if @["shutter_startrelay"][#] > 0 else None'))),
+        'shutter_startrelay':       (HARDWARE.ESP32, 'B',   0x17E, ([16], None, ('Shutter', '"ShutterRelay{} {}".format(#+1, $) if $ > 0 else None'))),
+        'shutter_motordelay':       (HARDWARE.ESP32, 'B',   0x18E, ([16], None, ('Shutter', '"ShutterMotorDelay{} {:.2f}".format(#+1, float($)/20.0) if @["shutter_startrelay"][#] > 0 else None'))),
+        'shutter_pwmrange':         (HARDWARE.ESP32, '<H',  0x19E, ([2, 16], None, ('Shutter', '"ShutterPWMRange{} {} {}".format(#[1]+1, $, @["shutter_pwmrange"][1][#[1]]) if (#[0] == 0 and @["shutter_startrelay"][#[1]] > 0 and $ > 0 and @["shutter_pwmrange"][1][#[1]] > 0) else None'))),
         'shutter_button_old':       (HARDWARE.ESP32, {
             'enabled':                  (HARDWARE.ESP32, 'B',   0x1DE, (None, None, (VIRTUAL, None))),
             'mqtt_all':                 (HARDWARE.ESP32, 'B',   0x1DF, (None, None, (VIRTUAL, None))),
@@ -3042,7 +3073,7 @@ SETTING_13_0_0_2.update             ({
                                         }, 0x1E1, ([4], None, (VIRTUAL, None)), (None, None) ),
                                     }, 0x1DE, ([32], None, (VIRTUAL, None)), (None, None) ),
         'shutter_button':           (HARDWARE.ESP32, {
-            'enabled':                  (HARDWARE.ESP32, 'B',   0x3BE, (None, None, (VIRTUAL, None))),
+            'enabled':                  (HARDWARE.ESP32, 'B',   0x3BE, (None, None, ('Shutter', 'shutter_button_cmnd(@["shutter_button"][#], #) if $ else None'))),
             'mqtt_all':                 (HARDWARE.ESP32, 'B',   0x3BF, (None, None, (VIRTUAL, None))),
             'shutter_number':           (HARDWARE.ESP32, 'B',   0x3C0, (None, None, (VIRTUAL, None))),
             'position':                 (HARDWARE.ESP32, {
@@ -3059,21 +3090,21 @@ SETTING_13_0_0_2.update             ({
         'crc32':                    (HARDWARE.ESP32, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
         'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
         'flag':                     (HARDWARE.ESP32, {
-            'dump':                 (HARDWARE.ESP32, '<H', (0x006,1,0), (None, None, (VIRTUAL, None))),
-            'display':              (HARDWARE.ESP32, '<H', (0x006,2,1), (None, None, (VIRTUAL, None))),
+            'dump':                 (HARDWARE.ESP32, '<H', (0x006,1,0), (None, None, ('Power', '"SspmDump {}".format($)'))),
+            'display':              (HARDWARE.ESP32, '<H', (0x006,2,1), (None, None, ('Power', '"SspmDisplay {}".format($)'))),
                                     }, 0x006, (None, None, (VIRTUAL, None)), (None, None) ),
         'module_map':               (HARDWARE.ESP32, '<H',  0x008, ([32], None, (VIRTUAL, None))),
-        'energy_total':             (HARDWARE.ESP32, '<f',  0x048, ([32, 4], None, (VIRTUAL, None)), float32read),
-        'energy_yesterday':         (HARDWARE.ESP32, '<f',  0x248, ([32, 4], None, (VIRTUAL, None)), float32read),
+        'energy_total':             (HARDWARE.ESP32, '<f',  0x048, ([32, 4], None, ('Power', '"SspmEnergyTotal{} {}".format(#[0] * 4 + #[1] + 1, $) if $ else None')), float32read),
+        'energy_yesterday':         (HARDWARE.ESP32, '<f',  0x248, ([32, 4], None, ('Power', '"SspmEnergyYesterday{} {}".format(#[0] * 4 + #[1] + 1, $) if $ else None')), float32read),
         'simulate_count':           (HARDWARE.ESP32, '<L',  0x448, (None, None, (VIRTUAL, None))),
                                 },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
     # xdrv_87_esp32_sonoff_tm1621.ino tXdrv87Settings (XDRV_87_VERSION 0x0104), file /.drvset087 appended to the config data
     '/.drvset087':              (HARDWARE.ESP32, {
         'crc32':                    (HARDWARE.ESP32, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
         'version':                  (HARDWARE.ESP32, '<H',  0x004, (None, None, (VIRTUAL, None))),
-        'rotate':                   (HARDWARE.ESP32, 'B',   0x006, (None, None, (VIRTUAL, None))),
+        'rotate':                   (HARDWARE.ESP32, 'B',   0x006, (None, None, ('Display', '"DspSpeed {}".format($) if $ > 1 else None'))),
         'spare':                    (HARDWARE.ESP32, 'B',   0x007, (None, None, (VIRTUAL, None))),
-        'line':                     (HARDWARE.ESP32, 'B',   0x008, ([2, 8], None, (VIRTUAL, None))),
+        'line':                     (HARDWARE.ESP32, 'B',   0x008, ([2, 8], None, ('Display', '"DspLine{} {}".format(#[0]+1, ",".join("{},{}".format(@["line"][#[0]][k], @["unit"][#[0]][k]) for k in range(8))) if (#[1] == 0 and @["line"][#[0]][0] > 0) else None'))),
         'unit':                     (HARDWARE.ESP32, 'B',   0x018, ([2, 8], None, (VIRTUAL, None))),
                                 },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
                                     })
@@ -3126,12 +3157,12 @@ SETTING_13_2_0_2.update             ({
         'crc32':                    (HARDWARE.ESP, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
         'version':                  (HARDWARE.ESP, '<H',  0x004, (None, None, (VIRTUAL, None))),
         'resolution':               (HARDWARE.ESP, {
-            'ph':                   (HARDWARE.ESP, '<H', (0x006,2,0), (None, None, (VIRTUAL, None))),
-            'cl':                   (HARDWARE.ESP, '<H', (0x006,2,2), (None, None, (VIRTUAL, None))),
-            'ion':                  (HARDWARE.ESP, '<H', (0x006,2,4), (None, None, (VIRTUAL, None))),
+            'ph':                   (HARDWARE.ESP, '<H', (0x006,2,0), (None, None, ('Sensor', '"NPPHRes {}".format($)'))),
+            'cl':                   (HARDWARE.ESP, '<H', (0x006,2,2), (None, None, ('Sensor', '"NPCLRes {}".format($)'))),
+            'ion':                  (HARDWARE.ESP, '<H', (0x006,2,4), (None, None, ('Sensor', '"NPIONRes {}".format($)'))),
                                     }, 0x006, (None, None, (VIRTUAL, None)), (None, None) ),
-        'result':                   (HARDWARE.ESP, 'B',   0x008, (None, None, (VIRTUAL, None))),
-        'npteleperiod':             (HARDWARE.ESP, '<H',  0x00A, (None, None, (VIRTUAL, None))),
+        'result':                   (HARDWARE.ESP, 'B',   0x008, (None, None, ('Sensor', '"NPResult {}".format($)'))),
+        'npteleperiod':             (HARDWARE.ESP, '<H',  0x00A, (None, '$ == 0 or 5 <= $ <= 3600', ('Sensor', '"NPTelePeriod {}".format($)'))),
                                 },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
                                     })
 # ======================================================================
@@ -3169,7 +3200,7 @@ SETTING_13_4_0_1.update             ({
     '/.snsset114':              (HARDWARE.ESP, {
         'crc32':                    (HARDWARE.ESP, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
         'version':                  (HARDWARE.ESP, '<H',  0x004, (None, None, (VIRTUAL, None))),
-        'pmin':                     (HARDWARE.ESP, '<h',  0x006, (None, None, (VIRTUAL, None))),
+        'pmin':                     (HARDWARE.ESP, '<h',  0x006, (None, None, ('Sensor', '"Sensor114 {},{}".format($, @["pmax"])'))),
         'pmax':                     (HARDWARE.ESP, '<h',  0x008, (None, None, (VIRTUAL, None))),
         'pressure':                 (HARDWARE.ESP, '<f',  0x00C, (None, None, (VIRTUAL, None)), float32read),
         'temperature':              (HARDWARE.ESP, '<f',  0x010, (None, None, (VIRTUAL, None)), float32read),
@@ -3225,40 +3256,40 @@ SETTING_14_1_0_3.update             ({
         'energy_kWhdoy':            (HARDWARE.ESP32, '<H',  0x006, (None, None, (VIRTUAL, None))),
         'energy_kWhtotal_time':     (HARDWARE.ESP32, '<L',  0x008, (None, None, (VIRTUAL, None))),
         'flag':                     (HARDWARE.ESP32, '<H',  0x00C, (None, None, (VIRTUAL, None))),
-        'gui_display':              (HARDWARE.ESP32, 'B',   0x00E, (None, None, (VIRTUAL, None))),
-        'gui_cols':                 (HARDWARE.ESP32, 'B',   0x00F, (None, None, (VIRTUAL, None))),
+        'gui_display':              (HARDWARE.ESP32, 'B',   0x00E, (None, None, ('Power', '"EnergyDisplay {}".format($)'))),
+        'gui_cols':                 (HARDWARE.ESP32, 'B',   0x00F, (None, '1 <= $ <= 8', ('Power', '"EnergyCols {}".format($)'))),
         'spare32_1':                (HARDWARE.ESP32, '<L',  0x010, (None, None, (VIRTUAL, None))),
         'spare32_2':                (HARDWARE.ESP32, '<L',  0x014, (None, None, (VIRTUAL, None))),
         'spare32_3':                (HARDWARE.ESP32, '<L',  0x018, (None, None, (VIRTUAL, None))),
         'spare32_4':                (HARDWARE.ESP32, '<L',  0x01C, (None, None, (VIRTUAL, None))),
-        'power_calibration':        (HARDWARE.ESP32, '<L',  0x020, ([8], None, (VIRTUAL, None))),
-        'voltage_calibration':      (HARDWARE.ESP32, '<L',  0x040, ([8], None, (VIRTUAL, None))),
-        'current_calibration':      (HARDWARE.ESP32, '<L',  0x060, ([8], None, (VIRTUAL, None))),
-        'frequency_calibration':    (HARDWARE.ESP32, '<L',  0x080, ([8], None, (VIRTUAL, None))),
-        'energy_today_kWh':         (HARDWARE.ESP32, '<f',  0x0A0, ([8], None, (VIRTUAL, None)), float32read),
-        'energy_yesterday_kWh':     (HARDWARE.ESP32, '<f',  0x0C0, ([8], None, (VIRTUAL, None)), float32read),
-        'energy_total_kWh':         (HARDWARE.ESP32, '<f',  0x0E0, ([8], None, (VIRTUAL, None)), float32read),
-        'energy_export_kWh':        (HARDWARE.ESP32, '<f',  0x100, ([8], None, (VIRTUAL, None)), float32read),
-        'power_delta':              (HARDWARE.ESP32, '<H',  0x120, ([8], None, (VIRTUAL, None))),
-        'tariff':                   (HARDWARE.ESP32, '<H',  0x130, ([4, 2], None, (VIRTUAL, None))),
+        'power_calibration':        (HARDWARE.ESP32, '<L',  0x020, ([8], None, ('Power', '"PowerCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'voltage_calibration':      (HARDWARE.ESP32, '<L',  0x040, ([8], None, ('Power', '"VoltageCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'current_calibration':      (HARDWARE.ESP32, '<L',  0x060, ([8], None, ('Power', '"CurrentCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'frequency_calibration':    (HARDWARE.ESP32, '<L',  0x080, ([8], None, ('Power', '"FrequencyCal{} {}".format(#+1, $) if $ > 99 else None'))),
+        'energy_today_kWh':         (HARDWARE.ESP32, '<f',  0x0A0, ([8], None, ('Power', '"EnergyToday{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'energy_yesterday_kWh':     (HARDWARE.ESP32, '<f',  0x0C0, ([8], None, ('Power', '"EnergyYesterday{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'energy_total_kWh':         (HARDWARE.ESP32, '<f',  0x0E0, ([8], None, ('Power', '"EnergyTotal{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'energy_export_kWh':        (HARDWARE.ESP32, '<f',  0x100, ([8], None, ('Power', '"EnergyExportActive{} {},{}".format(#+1, int(round($ * 1000)), @["energy_kWhtotal_time"]) if (# == 0 or $) else None')), float32read),
+        'power_delta':              (HARDWARE.ESP32, '<H',  0x120, ([8], '0 <= $ <= 32000', ('Power', '"PowerDelta{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+        'tariff':                   (HARDWARE.ESP32, '<H',  0x130, ([4, 2], '0 <= $ <= 1439', ('Power', '"Tariff{} {}:{:02d},{}:{:02d}".format(#[0]+1, @["tariff"][#[0]][0]//60, @["tariff"][#[0]][0]%60, @["tariff"][#[0]][1]//60, @["tariff"][#[0]][1]%60) if (#[0] < 2 and #[1] == 0) else None'))),
         'energy_usage':             (HARDWARE.ESP32, {
-            'usage_total_kWh':          (HARDWARE.ESP32, '<f',  0x140, ([4], None, (VIRTUAL, None)), float32read),
-            'return_total_kWh':         (HARDWARE.ESP32, '<f',  0x150, ([4], None, (VIRTUAL, None)), float32read),
+            'usage_total_kWh':          (HARDWARE.ESP32, '<f',  0x140, ([4], None, ('Power', '"EnergyUsage {},{}".format(int(round($ * 1000)), int(round(@["energy_usage"]["usage_total_kWh"][1] * 1000))) if # == 0 else None')), float32read),
+            'return_total_kWh':         (HARDWARE.ESP32, '<f',  0x150, ([4], None, ('Power', '"EnergyExport {},{}".format(int(round($ * 1000)), int(round(@["energy_usage"]["return_total_kWh"][1] * 1000))) if # == 0 else None')), float32read),
             'last_return_total_kWh':    (HARDWARE.ESP32, '<f',  0x160, (None, None, (VIRTUAL, None)), float32read),
             'last_usage_total_kWh':     (HARDWARE.ESP32, '<f',  0x164, (None, None, (VIRTUAL, None)), float32read),
                                     }, 0x140, (None, None, (VIRTUAL, None)), (None, None) ),
         'phase':                    (HARDWARE.ESP32, {
-            'min_voltage':              (HARDWARE.ESP32, '<H',  0x168, (None, None, (VIRTUAL, None))),
-            'max_voltage':              (HARDWARE.ESP32, '<H',  0x16A, (None, None, (VIRTUAL, None))),
-            'min_current':              (HARDWARE.ESP32, '<H',  0x16C, (None, None, (VIRTUAL, None))),
-            'max_current':              (HARDWARE.ESP32, '<H',  0x16E, (None, None, (VIRTUAL, None))),
-            'min_power':                (HARDWARE.ESP32, '<H',  0x170, (None, None, (VIRTUAL, None))),
-            'max_power':                (HARDWARE.ESP32, '<H',  0x172, (None, None, (VIRTUAL, None))),
-            'max_power_limit':          (HARDWARE.ESP32, '<H',  0x174, (None, None, (VIRTUAL, None))),
-            'max_power_limit_hold':     (HARDWARE.ESP32, '<H',  0x176, (None, None, (VIRTUAL, None))),
-            'max_power_limit_window':   (HARDWARE.ESP32, '<H',  0x178, (None, None, (VIRTUAL, None))),
-            'max_energy':               (HARDWARE.ESP32, '<H',  0x17A, (None, None, (VIRTUAL, None))),
-            'max_energy_start':         (HARDWARE.ESP32, '<H',  0x17C, (None, None, (VIRTUAL, None))),
+            'min_voltage':              (HARDWARE.ESP32, '<H',  0x168, (None, '0 <= $ <= 500', ('Power', '"VoltageLow{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_voltage':              (HARDWARE.ESP32, '<H',  0x16A, (None, '0 <= $ <= 500', ('Power', '"VoltageHigh{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'min_current':              (HARDWARE.ESP32, '<H',  0x16C, (None, '0 <= $ <= 25000', ('Power', '"CurrentLow{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_current':              (HARDWARE.ESP32, '<H',  0x16E, (None, '0 <= $ <= 25000', ('Power', '"CurrentHigh{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'min_power':                (HARDWARE.ESP32, '<H',  0x170, (None, '0 <= $ <= 6000', ('Power', '"PowerLow{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_power':                (HARDWARE.ESP32, '<H',  0x172, (None, '0 <= $ <= 6000', ('Power', '"PowerHigh{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_power_limit':          (HARDWARE.ESP32, '<H',  0x174, (None, '0 <= $ <= 6000', ('Power', '"MaxPower{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_power_limit_hold':     (HARDWARE.ESP32, '<H',  0x176, (None, '0 <= $ <= 6000', ('Power', '"MaxPowerHold{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_power_limit_window':   (HARDWARE.ESP32, '<H',  0x178, (None, '0 <= $ <= 6000', ('Power', '"MaxPowerWindow{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_energy':               (HARDWARE.ESP32, '<H',  0x17A, (None, '0 <= $ <= 6000', ('Power', '"MaxEnergy{} {}".format(#+1, $) if (# == 0 or $) else None'))),
+            'max_energy_start':         (HARDWARE.ESP32, '<H',  0x17C, (None, '0 <= $ <= 23', ('Power', '"MaxEnergyStart{} {}".format(#+1, $) if (# == 0 or $) else None'))),
                                     }, 0x168, ([8], None, (VIRTUAL, None)), (None, None) ),
                                 },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
                                     })
@@ -3270,14 +3301,14 @@ SETTING_14_1_0_4.update             ({
         'crc32':                    (HARDWARE.ESP, '<L',  0x000, (None, None, (VIRTUAL, None)), (False, False)),
         'version':                  (HARDWARE.ESP, '<H',  0x004, (None, None, (VIRTUAL, None))),
         'flags':                    (HARDWARE.ESP, {
-            'ph':                   (HARDWARE.ESP, '<H', (0x006,2,0), (None, None, (VIRTUAL, None))),
-            'cl':                   (HARDWARE.ESP, '<H', (0x006,2,2), (None, None, (VIRTUAL, None))),
-            'ion':                  (HARDWARE.ESP, '<H', (0x006,2,4), (None, None, (VIRTUAL, None))),
-            'range_check':          (HARDWARE.ESP, '<H', (0x006,1,6), (None, None, (VIRTUAL, None))),
-            'conn_stat':            (HARDWARE.ESP, '<H', (0x006,1,7), (None, None, (VIRTUAL, None))),
+            'ph':                   (HARDWARE.ESP, '<H', (0x006,2,0), (None, None, ('Sensor', '"NPPHRes {}".format($)'))),
+            'cl':                   (HARDWARE.ESP, '<H', (0x006,2,2), (None, None, ('Sensor', '"NPCLRes {}".format($)'))),
+            'ion':                  (HARDWARE.ESP, '<H', (0x006,2,4), (None, None, ('Sensor', '"NPIONRes {}".format($)'))),
+            'range_check':          (HARDWARE.ESP, '<H', (0x006,1,6), (None, None, ('Sensor', '"NPSetOption0 {}".format($)'))),
+            'conn_stat':            (HARDWARE.ESP, '<H', (0x006,1,7), (None, None, ('Sensor', '"NPSetOption1 {}".format($)'))),
                                     }, 0x006, (None, None, (VIRTUAL, None)), (None, None) ),
-        'result':                   (HARDWARE.ESP, 'B',   0x008, (None, None, (VIRTUAL, None))),
-        'npteleperiod':             (HARDWARE.ESP, '<H',  0x00A, (None, None, (VIRTUAL, None))),
+        'result':                   (HARDWARE.ESP, 'B',   0x008, (None, None, ('Sensor', '"NPResult {}".format($)'))),
+        'npteleperiod':             (HARDWARE.ESP, '<H',  0x00A, (None, '$ == 0 or 5 <= $ <= 3600', ('Sensor', '"NPTelePeriod {}".format($)'))),
                                 },  0x000, (None, None, (VIRTUAL, None)), (None, None) ),
                                     })
 # ======================================================================
@@ -7374,9 +7405,62 @@ def mapping2bin(config, jsonconfig, filename=""):
 
     return None
 
+# Commands of the setting files which replace a command with another name from the config data
+CMND_ALIASES = {
+    'shuttersetposition': 'shutterposition'     # ShutterSetPosition sets the position without moving the shutter
+}
+
+def settingfiles2cmnd(config, files):
+    """
+    Encodes decoded setting files data (key 'settings') into Tasmota command mapping
+
+    @param config: dict
+        config data (see mapping2cmnd())
+    @param files: dict
+        mapped setting files {filename: decoded data or base64 string}
+
+    @return:
+        Tasmota command mapping {group: [cmnd <,cmnd <,...>>]}
+    """
+    cmnds = {}
+    valuemapping = CONFIG.get('valuemapping', None)
+    try:
+        for filename, data in files.items():
+            if not isinstance(data, dict) or TASM_FILE_JSON_DRIVER == filename:
+                continue
+            members, _ = settingfile_fielddef(config, filename)
+            if members is None:
+                continue
+            # commands of a setting file refer to values of the file using @["name"]
+            CONFIG['valuemapping'] = data
+            for name, member in members.items():
+                if name in data:
+                    cmnds = set_cmnd(cmnds, config['info']['hardware'], name, member, data, data[name], addroffset=0)
+    finally:
+        CONFIG['valuemapping'] = valuemapping
+
+    return cmnds
+
+def cmnd_name(cmnd):
+    """
+    Get normalized command name to find same commands: lower case, w/o parameter and w/o trailing index
+
+    @param cmnd: str
+        Tasmota command
+
+    @return:
+        normalized command name
+    """
+    name = cmnd.split(None, 1)[0].lower() if cmnd.strip() else ''
+    if not name.startswith('sensor'):       # SensorNN is the command itself
+        name = name.rstrip('0123456789')
+    return CMND_ALIASES.get(name, name)
+
 def mapping2cmnd(config):
     """
     Encodes mapping data into Tasmota command mapping
+
+    Commands of the setting files (see key 'settings') replace commands with the same name from the config data.
 
     @param config: dict
         'encode': encoded config data
@@ -7388,18 +7472,36 @@ def mapping2cmnd(config):
         Tasmota command mapping {group: [cmnd <,cmnd <,...>>]}
     """
     cmnds = {}
+    filecmnds = {}
     # iterate through restore data mapping
     for name, mapping in config['groupmapping'].items():
         # key must exist in both dict
         setting_fielddef = config['info']['template'].get(name, None)
         if setting_fielddef is not None:
             cmnds = set_cmnd(cmnds, config['info']['hardware'], name, setting_fielddef, config['groupmapping'], mapping, addroffset=0)
+        elif 'settings' == name:
+            filecmnds = settingfiles2cmnd(config, mapping)
         else:
-            if name != 'header' and name != 'settings':
+            if name != 'header':
                 log(ExitCode.RESTORE_DATA_ERROR, f"Restore file contains obsolete name '{name}', skipped", type_=LogType.WARNING)
-    # cleanup duplicates
+    if 'settings' not in config['groupmapping'] and config_has_settings_header(config.get('encode', b'')):
+        # group 'Settings' is filtered: the commands of the setting files are filtered by their own groups
+        try:
+            filecmnds = settingfiles2cmnd(config, setting2mapping(config['decode'][config['info']['template_size']:], config))
+        except (KeyError, TypeError):
+            pass
+    # commands from setting files replace same commands from config data
+    filenames = {cmnd_name(cmnd) for group in filecmnds.values() for cmnd in group}
+    if filenames:
+        for group in list(cmnds):
+            cmnds[group] = [cmnd for cmnd in cmnds[group] if cmnd_name(cmnd) not in filenames]
+    for group, group_cmnds in filecmnds.items():
+        cmnds.setdefault(group, []).extend(group_cmnds)
+    # cleanup duplicates and empty groups
     for key in list(cmnds):
         cmnds[key] = list(dict.fromkeys(cmnds[key]))
+        if not cmnds[key]:
+            del cmnds[key]
 
     return cmnds
 
