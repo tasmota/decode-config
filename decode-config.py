@@ -3937,10 +3937,19 @@ SETTING_16_0_0_7['sbflag1'][1].update({
         'range_extender_no_eth':    (HARDWARE.ESP,   '<L', (0xFA0,1,16), (None, '0 <= $ <= 1',                  ('Wifi',        '"RgxEthernet {}".format($)')) ),
                                     })
 # ======================================================================
-SETTING_16_1_0_1 = copy.copy(SETTING_16_0_0_7)
+SETTING_16_0_0_8 = copy.copy(SETTING_16_0_0_7)
+SETTING_16_0_0_8.update             ({
+    'virtual_relays':               (HARDWARE.ESP,   'B',   0x72E,       (None, '0 <= $ <= 32',                 ('Control',     '"VRelay {}".format($)')) ),
+                                    })
+# ======================================================================
+SETTING_16_1_0_1 = copy.copy(SETTING_16_0_0_8)
+SETTING_16_1_0_1.update             ({
+    'knx_GA_read':                  (HARDWARE.ESP,   '<H',  0x72C,       (None, None,                           ('KNX',         None)) ),
+                                    })
 # ======================================================================
 SETTINGS = [
             (0x10010001,0x1000, SETTING_16_1_0_1),
+            (0x10000008,0x1000, SETTING_16_0_0_8),
             (0x10000007,0x1000, SETTING_16_0_0_7),
             (0x10000005,0x1000, SETTING_16_0_0_5),
             (0x10000004,0x1000, SETTING_16_0_0_4),
