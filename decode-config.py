@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 METADATA = {
-    'VERSION': '16.1.0.1',
+    'VERSION': '16.1.0.2',
     'DESCRIPTION': 'Backup/restore and decode configuration tool for Tasmota',
     'CLASSIFIER': 'Development Status :: 4 - Beta',
     'URL': 'https://github.com/tasmota/decode-config',
@@ -3947,7 +3947,10 @@ SETTING_16_1_0_1.update             ({
     'knx_GA_read':                  (HARDWARE.ESP,   '<H',  0x72C,       (None, None,                           ('KNX',         None)) ),
                                     })
 # ======================================================================
+SETTING_16_1_0_2 = copy.copy(SETTING_16_1_0_1)
+# ======================================================================
 SETTINGS = [
+            (0x10010002,0x1000, SETTING_16_1_0_2),
             (0x10010001,0x1000, SETTING_16_1_0_1),
             (0x10000008,0x1000, SETTING_16_0_0_8),
             (0x10000007,0x1000, SETTING_16_0_0_7),
