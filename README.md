@@ -918,335 +918,387 @@ These Tasmota commands are unsupported and not implemented in **decode-config**
 
 <details>
   
-  | Group          | Supported                   | *Ad hoc*               |`Unsupported`|
-  |----------------|-----------------------------|------------------------|-------------|
-  | **Control**    | BlinkCount                  | *Backlog*              |             |
-  |                | BlinkTime                   | *Buzzer*               |             |
-  |                | ButtonDebounce              | *FanSpeed*             |             |
-  |                | DevGroupName                | *LedPower*             |             |
-  |                | DevGroupShare               |                        |             |
-  |                | DevGroupTie                 |                        |             |
-  |                | Interlock                   |                        |             |
-  |                | JsonPP                      |                        |             |
-  |                | LedMask                     |                        |             |
-  |                | LedPwmMode<x\>              |                        |             |
-  |                | LedPwmOn                    |                        |             |
-  |                | LedPwmOff                   |                        |             |
-  |                | LedState                    |                        |             |
-  |                | Power<x\>                   |                        |             |
-  |                | PowerLock<x\>               |                        |             |
-  |                | PowerOnState                |                        |             |
-  |                | PulseTime<x\>               |                        |             |
-  |                | SwitchDebounce              |                        |             |
-  |                | SwitchMode<x\>              |                        |             |
-  |                | Webbutton<x\>               |                        |             |
-  |                | WCAEC<sup>2</sup>           |                        |             |
-  |                | WCAECDSP<sup>2</sup>        |                        |             |
-  |                | WCAECValue<sup>2</sup>      |                        |             |
-  |                | WCAELevel<sup>2</sup>       |                        |             |
-  |                | WCAGCGain<sup>2</sup>       |                        |             |
-  |                | WCAWB<sup>2</sup>           |                        |             |
-  |                | WCAWBGain<sup>2</sup>       |                        |             |
-  |                | WCBPC<sup>2</sup>           |                        |             |
-  |                | WCBrightness<sup>2</sup>    |                        |             |
-  |                | WCClock<sup>2</sup>         |                        |             |
-  |                | WCColorbar<sup>2</sup>      |                        |             |
-  |                | WCContrast<sup>2</sup>      |                        |             |
-  |                | WCDCW<sup>2</sup>           |                        |             |
-  |                | WCFeature<sup>2</sup>       |                        |             |
-  |                | WCFlip<sup>2</sup>          |                        |             |
-  |                | WCGainCeiling<sup>2</sup>   |                        |             |
-  |                | WCGammaCorrect<sup>2</sup>  |                        |             |
-  |                | WCLensCorrect<sup>2</sup>   |                        |             |
-  |                | WCMirror<sup>2</sup>        |                        |             |
-  |                | WCResolution<sup>2</sup>    |                        |             |
-  |                | WCRtsp<sup>2</sup>          |                        |             |
-  |                | WCSAuth<sup>2</sup>         |                        |             |
-  |                | WCSaturation<sup>2</sup>    |                        |             |
-  |                | WCSpecialEffect<sup>2</sup> |                        |             |
-  |                | WCStream<sup>2</sup>        |                        |             |
-  |                | WCWBMode<sup>2</sup>        |                        |             |
-  |                | WCWPC<sup>2</sup>           |                        |             |
-  | **Management** | DeepSleepTime               | *Delay*                |             |
-  |                | DeviceName                  | *Gpios*                |             |
-  |                | Emulation                   | *I2Cscan*              |             |
-  |                | FriendlyName<x\>            | *Modules*              |             |
-  |                | Gpio<x\>                    | *Reset*                |             |
-  |                | I2CDriver<x\>               | *Restart*              |             |
-  |                | Ifx                         | *State*                |             |
-  |                | IfxBucket                   | *Status*               |             |
-  |                | IfxHost                     | *Upgrade*              |             |
-  |                | IfxPassword                 | *Upload*               |             |
-  |                | IfxPort                     | *SSPMLog<sup>2</sup>*  |             |
-  |                | IfxUser                     | *SSPEnergy<sup>2</sup>*|             |
-  |                | IfxRP                       | *SSPHistory<sup>2</sup>*|            |
-  |                | IfxPeriod                   | *SSPScan<sup>2</sup>*  |             |
-  |                | IfxSensor                   | *SSPIamHere<sup>2</sup>*|            |
-  |                | L1MusicSync                 |                        |             |
-  |                | LogHost                     |                        |             |
-  |                | LogPort                     |                        |             |
-  |                | Module                      |                        |             |
-  |                | Module2                     |                        |             |
-  |                | MqttLog                     |                        |             |
-  |                | NtpServer<x\>               |                        |             |
-  |                | OtaUrl                      |                        |             |
-  |                | Pwm<x\>                     |                        |             |
-  |                | PwmFrequency                |                        |             |
-  |                | PwmRange                    |                        |             |
-  |                | RtcNtpserver                |                        |             |
-  |                | SaveData                    |                        |             |
-  |                | SerialLog                   |                        |             |
-  |                | SetSensor<x\>               |                        |             |
-  |                | Sleep                       |                        |             |
-  |                | SSPMDisplay<sup>2</sup>     |                        |             |
-  |                | SysLog                      |                        |             |
-  |                | Template                    |                        |             |
-  |                | Time                        |                        |             |
-  |                | TimeSTD                     |                        |             |
-  |                | TimeDST                     |                        |             |
-  |                | Timezone                    |                        |             |
-  |                | TouchThres<sup>2</sup>      |                        |             |
-  |                | TuyaMCU                     |                        |             |
-  |                | TuyaTempSetRes              |                        |             |
-  |                | WebLog                      |                        |             |
-  |                | WebTime                     |                        |             |
-  | **WiFi**       | CORS                        | *AP*                   |             |
-  |                | DnsTimeout                  | *Ping<x\>*             |             |
-  |                | Ethernet<sup>2</sup>        | *WebSend*              |             |
-  |                | EthAddress<sup>2</sup>      | *Publish*              |             |
-  |                | EthClockMode<sup>2</sup>    | *Publish2*             |             |
-  |                | EthType<sup>2</sup>         |                        |             |
-  |                | EthIPAddress<sup>2</sup>    |                        |             |
-  |                | EthSubnetmask<sup>2</sup>   |                        |             |
-  |                | EthGateway<sup>2</sup>      |                        |             |
-  |                | EthDNSServer<sup>2</sup>    |                        |             |
-  |                | EthDNSServer2<sup>2</sup>   |                        |             |
-  |                | Hostname                    |                        |             |
-  |                | IPAddress<x\>               |                        |             |
-  |                | Password<x\>                |                        |             |
-  |                | RgxAddress                  |                        |             |
-  |                | RgxEthernet                 |                        |             |
-  |                | RgxNAPT                     |                        |             |
-  |                | RgxPassword                 |                        |             |
-  |                | RgxSsid                     |                        |             |
-  |                | RgxState                    |                        |             |
-  |                | RgxSubnet                   |                        |             |
-  |                | Ssid<x\>                    |                        |             |
-  |                | WebPassword                 |                        |             |
-  |                | WebCanvas                   |                        |             |
-  |                | WebColor<x\>                |                        |             |
-  |                | WebRefresh                  |                        |             |
-  |                | WebServer                   |                        |             |
-  |                | Wifi                        |                        |             |
-  |                | WifiConfig                  |                        |             |
-  |                | WifiPower                   |                        |             |
-  | **MQTT**       | ButtonRetain                | *Subscribe*            |             |
-  |                | ButtonTopic                 | *Unsubscribe*          |             |
-  |                | FullTopic                   |                        |             |
-  |                | GroupTopic<x\>              |                        |             |
-  |                | InfoRetain                  |                        |             |
-  |                | MqttClient                  |                        |             |
-  |                | MqttFingerprint             |                        |             |
-  |                | MqttHost                    |                        |             |
-  |                | MqttKeepAlive               |                        |             |
-  |                | MqttPassword                |                        |             |
-  |                | MqttPort                    |                        |             |
-  |                | MqttRetry                   |                        |             |
-  |                | MqttUser                    |                        |             |
-  |                | MqttTimeout                 |                        |             |
-  |                | MqttWifiTimeout             |                        |             |
-  |                | PowerRetain                 |                        |             |
-  |                | Prefix<x\>                  |                        |             |
-  |                | SensorRetain                |                        |             |
-  |                | StateRetain                 |                        |             |
-  |                | StateText<x\>               |                        |             |
-  |                | StatusRetain                |                        |             |
-  |                | SwitchRetain                |                        |             |
-  |                | SwitchTopic                 |                        |             |
-  |                | TelePeriod                  |                        |             |
-  |                | Topic                       |                        |             |
-  | **Rules**      | CalcRes                     | *Add<x\>*              |             |
-  |                | Mem<x\>                     | *Event*                |             |
-  |                | Rule<x\>                    | *Mult<x\>*             |             |
-  |                | Script                      | *RuleTimer<x\>*        |             |
-  |                |                             | *Scale<x\>*            |             |
-  |                |                             | *Sub<x\>*              |             |
-  |                |                             | *Var<x\>*              |             |
-  | **Telegram**   | TmState                     |                        |             |
-  | **Timer**      | Latitude                    |                        |             |
-  |                | Longitude                   |                        |             |
-  |                | Timers                      |                        |             |
-  |                | Timer<x\>                   |                        |             |
-  | **Sensor**     | Altitude                    | *Bh1750MTime<x\>*      | `AdcParam`  |
-  |                | AmpRes                      | *GlobalHum*            |             |
-  |                | AS3935AutoNF                | *GlobalTemp*           |             |
-  |                | AS3935AutoDisturber         | *Sensor27*             |             |
-  |                | AS3935AutoNFMax             | *Sensor50*             |             |
-  |                | AS3935MQTTEvent             | *Sensor52*             |             |
-  |                | AS3935NFTime                | *Sensor53*             |             |
-  |                | AS3935NoIrqEvent            | *Sensor60<sup>1</sup>* |             |
-  |                | AS3935DistTime              |                        |             |
-  |                | AS3935SetMinStage           |                        |             |
-  |                | Bh1750Resolution<x\>        |                        |             |
-  |                | Counter<x\>                 |                        |             |
-  |                | CounterDebounce             |                        |             |
-  |                | CounterDebounceLow          |                        |             |
-  |                | CounterDebounceHigh         |                        |             |
-  |                | CounterType<x\>             |                        |             |
-  |                | HumOffset                   |                        |             |
-  |                | HumRes                      |                        |             |
-  |                | PressRes                    |                        |             |
-  |                | OT_Flags                    |                        |             |
-  |                | OT_Save_Setpoints           |                        |             |
-  |                | OT_TBoiler                  |                        |             |
-  |                | OT_TWater                   |                        |             |
-  |                | Sensor13                    |                        |             |
-  |                | Sensor15                    |                        |             |
-  |                | Sensor18                    |                        |             |
-  |                | Sensor20                    |                        |             |
-  |                | Sensor29                    |                        |             |
-  |                | Sensor34                    | *Sensor34 1,Sensor34 2*|             |
-  |                | Sensor40                    |                        |             |
-  |                | Sensor54                    |                        |             |
-  |                | Sensor68                    |                        |             |
-  |                | Sensor96                    |                        |             |
-  |                | Shift595DeviceCount         |                        |             |
-  |                | SpeedUnit                   |                        |             |
-  |                | TempRes                     |                        |             |
-  |                | TempOffset                  |                        |             |
-  |                | VoltRes                     |                        |             |
-  |                | WattRes                     |                        |             |
-  |                | WeightRes                   |                        |             |
-  |                | Wiper<x\>                   |                        |             |
-  | **Power**      | AmpRes                      | *CurrentSet*           |             |
-  |                | CurrentCal                  | *FrequencySet*         |             |
-  |                | CurrentHigh                 | *ModuleAddress*        |             |
-  |                | CurrentLow                  | *PowerSet*             |             |
-  |                | EnergyRes                   | *Status8*              |             |
-  |                | EnergyToday                 | *Status9*              |             |
-  |                | EnergyTotal                 | *VoltageSet*           |             |
-  |                | EnergyYesterday             |                        |             |
-  |                | FreqRes                     |                        |             |
-  |                | MaxPower                    |                        |             |
-  |                | MaxPowerHold                |                        |             |
-  |                | MaxPowerWindow              |                        |             |
-  |                | PowerCal                    |                        |             |
-  |                | PowerDelta                  |                        |             |
-  |                | PowerHigh                   |                        |             |
-  |                | PowerLow                    |                        |             |
-  |                | Tariff<x\>                  |                        |             |
-  |                | VoltageCal                  |                        |             |
-  |                | VoltageHigh                 |                        |             |
-  |                | VoltageLow                  |                        |             |
-  |                | VoltRes                     |                        |             |
-  |                | WattRes                     |                        |             |
-  | **Usf**        | UsfFTP                      |                        | `UsfType`   |
-  |                |                             |                        | `UsfSize`   |
-  |                |                             |                        | `UsfFree`   |
-  |                |                             |                        | `UsfDelete` |
-  |                |                             |                        | `UsfRename` |
-  |                |                             |                        | `UsfRun`    |
-  |                |                             |                        | `UsfServe`  |
-  | **Light**      | DaliGroupSliders            | *Dali\**               | `Color<x>`  |
-  |                | DaliLight                   | *Channel<x\>*          | `Dimmer`    |
-  |                | DimmerRange                 | *CT*                   |             |
-  |                | DimmerStep                  | *CTRange*              |             |
-  |                | Fade                        | *HsbColor*             |             |
-  |                | LedTable                    | *Led<x\>*              |             |
-  |                | Pixels                      | *Palette*              |             |
-  |                | PixelType                   | *White*                |             |
-  |                | PWMDimmerPWMs               | *VirtualCT*            |             |
-  |                | RGBWWTable                  |                        |             |
-  |                | Rotation                    |                        |             |
-  |                | Scheme                      |                        |             |
-  |                | ShdLeadingEdge              |                        |             |
-  |                | ShdWarmupBrightness         |                        |             |
-  |                | ShdWarmupTime               |                        |             |
-  |                | Speed                       |                        |             |
-  |                | StepPixels                  |                        |             |
-  |                | Wakeup                      |                        |             |
-  |                | WakeupDuration              |                        |             |
-  |                | ZCDimmerSet                 |                        |             |
-  | **RF**         | RfProtocol                  | *RfRaw*                | `RfCode`    |
-  |                | RfTimeOut                   |                        | `RfHigh`    |
-  |                |                             |                        | `RfHost`    |
-  |                |                             |                        | `RfKey<x>`  |
-  |                |                             |                        | `RfLow`     |
-  |                |                             |                        | `RfSync`    |
-  | **IR**         |                             | *IRsend<x\>*           |             |
-  |                |                             | *IRhvac*               |             |
-  | **SetOption**  | SetOption<x\>               |                        |             |
-  | **Serial**     | Baudrate                    | *SerialSend<x\>*       |             |
-  |                | ModbusBaudrate              | *SSerialSend<x\>*      |             |
-  |                | ModbusSerialConfig          | *TCPStart*             |             |
-  |                | SBaudrate                   | *TuyaSend<x\>*         |             |
-  |                | SerialConfig                |                        |             |
-  |                | SerialDelimiter             |                        |             |
-  |                | SSerialConfig               |                        |             |
-  |                | SSerialMode                 |                        |             |
-  |                | TCPBaudrate                 |                        |             |
-  |                | TCPConfig                   |                        |             |
-  | **Domoticz**   | DomoticzIdx<x\>             |                        |             |
-  |                | DomoticzKeyIdx<x\>          |                        |             |
-  |                | DomoticzSensorIdx<x\>       |                        |             |
-  |                | DomoticzSwitchIdx<x\>       |                        |             |
-  |                | DomoticzUpdateTimer         |                        |             |
-  | **KNX**        | KNX_ENABLED                 | *KnxTx_Cmnd<x\>*       | `KNX_PA`    |
-  |                | KNX_ENHANCED                | *KnxTx_Val<x\>*        | `KNX_GA<x>` |
-  |                |                             |                        | `KNX_CB<x>` |
-  | **Display**    | DisplayAddress              | *Display*              |             |
-  |                | DisplayDimmer               | *DisplayText*          |             |
-  |                | DisplayILIMode              |                        |             |
-  |                | DisplayInvert               |                        |             |
-  |                | DisplayMode                 |                        |             |
-  |                | DisplayModel                |                        |             |
-  |                | DisplayRefresh              |                        |             |
-  |                | DisplaySize                 |                        |             |
-  |                | DisplayType                 |                        |             |
-  |                | DisplayRotate               |                        |             |
-  |                | DisplayCols                 |                        |             |
-  |                | DisplayRows                 |                        |             |
-  |                | DisplayFont                 |                        |             |
-  |                | DisplayWidth                |                        |             |
-  |                | DisplayHeight               |                        |             |
-  | **Shutter**    | ShutterButton<x\>           | *ShutterClose<x\>*     |             |
-  |                | ShutterCalibration<x\>      | *ShutterFrequency<x\>* |             |
-  |                | ShutterCloseDuration<x\>    | *ShutterOpen<x\>*      |             |
-  |                | ShutterEnableEndStopTime<x\>| *ShutterSetClose<x\>*  |             |
-  |                | ShutterInvert<x\>           | *ShutterStop<x\>*      |             |
-  |                | ShutterInvertWebButtons<x\> | *ShutterStopClose<x\>* |             |
-  |                | ShutterLock<x\>             | *ShutterStopOpen<x\>*  |             |
-  |                | ShutterMode<x\>             | *ShutterStopPosition<x\>*|           |
-  |                | ShutterMotorDelay<x\>       | *ShutterStopToggle<x\>*|             |
-  |                | ShutterMotorStop            | *ShutterStopToggleDir<x\>*|          |
-  |                | ShutterOpenDuration<x\>     | *ShutterToggle<x\>*    |             |
-  |                | ShutterPosition<x\>         | *ShutterToggleDir<x\>* |             |
-  |                | ShutterPWMRange<x\>         |                        |             |
-  |                | ShutterRelay<x\>            |                        |             |
-  |                | ShutterSetHalfway<x\>       |                        |             |
-  |                | ShutterTiltConfig<x\>       |                        |             |
-  | **Telegram**   | TmChatId                    | *TmPoll*               |             |
-  |                | TmFingerprint               | *TmSend*               |             |
-  |                | TmState                     |                        |             |
-  |                | TmToken                     |                        |             |
-  | **Zigbee**     | BatteryPercentage           | *ZbBind*               |             |
-  |                | ZbConfig                    | *ZbForget*             |             |
-  |                |                             | *ZbLight*              |             |
-  |                |                             | *ZbName*               |             |
-  |                |                             | *ZbPermitJoin*         |             |
-  |                |                             | *ZbPing*               |             |
-  |                |                             | *ZbSend*               |             |
-  |                |                             | *ZbStatus<x\>*         |             |
-  |                |                             | *ZbUnbind*             |             |
-  | **Bluetooth**  |                             | *- all -*              |             |
-  | **Stepper Motors** |                         | *- all -*              |             |
-  | **MP3 Player** |                             | *- all -*              |             |
-  | **Hdmi**       | HdmiAddr                    |                        |             |
-  |                | HdmiType                    |                        |             |
+  | Group              | Supported                           | *Ad hoc*                      | `Unsupported` |
+  |--------------------|-------------------------------------|-------------------------------|---------------|
+  | **Control**        | BlinkCount                          | *Backlog*                     |               |
+  |                    | BlinkTime                           | *Buzzer*                      |               |
+  |                    | ButtonDebounce                      | *FanSpeed*                    |               |
+  |                    | DevGroupName                        | *LedPower*                    |               |
+  |                    | DevGroupShare                       |                               |               |
+  |                    | DevGroupTie                         |                               |               |
+  |                    | Interlock                           |                               |               |
+  |                    | JsonPP                              |                               |               |
+  |                    | LedMask                             |                               |               |
+  |                    | LedPwmMode<x\>                      |                               |               |
+  |                    | LedPwmOn                            |                               |               |
+  |                    | LedPwmOff                           |                               |               |
+  |                    | LedState                            |                               |               |
+  |                    | Power<x\>                           |                               |               |
+  |                    | PowerLock<x\>                       |                               |               |
+  |                    | PowerOnState                        |                               |               |
+  |                    | PulseTime<x\>                       |                               |               |
+  |                    | SwitchDebounce                      |                               |               |
+  |                    | SwitchMode<x\>                      |                               |               |
+  |                    | VRelay                              |                               |               |
+  |                    | Webbutton<x\>                       |                               |               |
+  |                    | WCAEC<sup>2</sup>                   |                               |               |
+  |                    | WCAECDSP<sup>2</sup>                |                               |               |
+  |                    | WCAECValue<sup>2</sup>              |                               |               |
+  |                    | WCAELevel<sup>2</sup>               |                               |               |
+  |                    | WCAGC<sup>2</sup>                   |                               |               |
+  |                    | WCAGCGain<sup>2</sup>               |                               |               |
+  |                    | WCAWB<sup>2</sup>                   |                               |               |
+  |                    | WCAWBGain<sup>2</sup>               |                               |               |
+  |                    | WCBPC<sup>2</sup>                   |                               |               |
+  |                    | WCBrightness<sup>2</sup>            |                               |               |
+  |                    | WCClock<sup>2</sup>                 |                               |               |
+  |                    | WCColorbar<sup>2</sup>              |                               |               |
+  |                    | WCContrast<sup>2</sup>              |                               |               |
+  |                    | WCDCW<sup>2</sup>                   |                               |               |
+  |                    | WCFeature<sup>2</sup>               |                               |               |
+  |                    | WCFlip<sup>2</sup>                  |                               |               |
+  |                    | WCGainCeiling<sup>2</sup>           |                               |               |
+  |                    | WCGammaCorrect<sup>2</sup>          |                               |               |
+  |                    | WCLensCorrect<sup>2</sup>           |                               |               |
+  |                    | WCMirror<sup>2</sup>                |                               |               |
+  |                    | WCResolution<sup>2</sup>            |                               |               |
+  |                    | WCRtsp<sup>2</sup>                  |                               |               |
+  |                    | WCSAuth<sup>2</sup>                 |                               |               |
+  |                    | WCSaturation<sup>2</sup>            |                               |               |
+  |                    | WCSpecialEffect<sup>2</sup>         |                               |               |
+  |                    | WCStream<sup>2</sup>                |                               |               |
+  |                    | WCWBMode<sup>2</sup>                |                               |               |
+  |                    | WCWPC<sup>2</sup>                   |                               |               |
+  | **Management**     | DeepSleepTime                       | *Delay*                       |               |
+  |                    | DeviceName                          | *Gpios*                       |               |
+  |                    | Emulation                           | *I2Cscan*                     |               |
+  |                    | FileLog                             | *Modules*                     |               |
+  |                    | FriendlyName<x\>                    | *Reset*                       |               |
+  |                    | Gpio<x\>                            | *Restart*                     |               |
+  |                    | I2CDriver<x\>                       | *State*                       |               |
+  |                    | Ifx                                 | *Status*                      |               |
+  |                    | IfxBucket                           | *Upgrade*                     |               |
+  |                    | IfxHost                             | *Upload*                      |               |
+  |                    | IfxOrg                              | *SSPMLog<sup>2</sup>*         |               |
+  |                    | IfxPassword                         | *SSPMEnergy<sup>2</sup>*      |               |
+  |                    | IfxPort                             | *SSPMHistory<sup>2</sup>*     |               |
+  |                    | IfxToken                            | *SSPMScan<sup>2</sup>*        |               |
+  |                    | IfxUser                             | *SSPMIamHere<sup>2</sup>*     |               |
+  |                    | IfxRP                               |                               |               |
+  |                    | IfxPeriod                           |                               |               |
+  |                    | IfxSensor                           |                               |               |
+  |                    | L1MusicSync                         |                               |               |
+  |                    | Ldo<x\>                             |                               |               |
+  |                    | LogHost                             |                               |               |
+  |                    | LogPort                             |                               |               |
+  |                    | Module                              |                               |               |
+  |                    | Module2                             |                               |               |
+  |                    | MqttLog                             |                               |               |
+  |                    | NtpServer<x\>                       |                               |               |
+  |                    | OtaUrl                              |                               |               |
+  |                    | Pwm<x\>                             |                               |               |
+  |                    | PwmFrequency                        |                               |               |
+  |                    | PwmRange                            |                               |               |
+  |                    | RtcNtpserver                        |                               |               |
+  |                    | SaveData                            |                               |               |
+  |                    | SerialLog                           |                               |               |
+  |                    | SetSensor<x\>                       |                               |               |
+  |                    | Sleep                               |                               |               |
+  |                    | SSPMDisplay<sup>2</sup>             |                               |               |
+  |                    | Sunrise                             |                               |               |
+  |                    | SwitchText<x\>                      |                               |               |
+  |                    | SysLog                              |                               |               |
+  |                    | Template                            |                               |               |
+  |                    | Time                                |                               |               |
+  |                    | TimeSTD                             |                               |               |
+  |                    | TimeDST                             |                               |               |
+  |                    | Timezone                            |                               |               |
+  |                    | TouchThres<sup>2</sup>              |                               |               |
+  |                    | TuyaMCU                             |                               |               |
+  |                    | TuyaTempSetRes                      |                               |               |
+  |                    | WebLog                              |                               |               |
+  |                    | WebSensor<x\>                       |                               |               |
+  |                    | WebTime                             |                               |               |
+  | **WiFi**           | AP                                  | *Ping<x\>*                    |               |
+  |                    | CORS                                | *WebSend*                     |               |
+  |                    | DnsTimeout                          | *Publish*                     |               |
+  |                    | Ethernet<sup>2</sup>                | *Publish2*                    |               |
+  |                    | EthAddress<sup>2</sup>              |                               |               |
+  |                    | EthClockMode<sup>2</sup>            |                               |               |
+  |                    | EthType<sup>2</sup>                 |                               |               |
+  |                    | EthIPAddress<sup>2</sup>            |                               |               |
+  |                    | EthSubnetmask<sup>2</sup>           |                               |               |
+  |                    | EthGateway<sup>2</sup>              |                               |               |
+  |                    | EthDNSServer<sup>2</sup>            |                               |               |
+  |                    | EthDNSServer2<sup>2</sup>           |                               |               |
+  |                    | Hostname                            |                               |               |
+  |                    | IPAddress<x\>                       |                               |               |
+  |                    | Password<x\>                        |                               |               |
+  |                    | RgxAddress                          |                               |               |
+  |                    | RgxEthernet                         |                               |               |
+  |                    | RgxNAPT                             |                               |               |
+  |                    | RgxPassword                         |                               |               |
+  |                    | RgxSsid                             |                               |               |
+  |                    | RgxState                            |                               |               |
+  |                    | RgxSubnet                           |                               |               |
+  |                    | Ssid<x\>                            |                               |               |
+  |                    | WebPassword                         |                               |               |
+  |                    | WebCanvas                           |                               |               |
+  |                    | WebColor<x\>                        |                               |               |
+  |                    | WebRefresh                          |                               |               |
+  |                    | WebServer                           |                               |               |
+  |                    | Wifi                                |                               |               |
+  |                    | WifiConfig                          |                               |               |
+  |                    | WifiPower                           |                               |               |
+  | **MQTT**           | ButtonRetain                        | *Subscribe*                   |               |
+  |                    | ButtonTopic                         | *Unsubscribe*                 |               |
+  |                    | FullTopic                           |                               |               |
+  |                    | GroupTopic<x\>                      |                               |               |
+  |                    | InfoRetain                          |                               |               |
+  |                    | MqttClient                          |                               |               |
+  |                    | MqttFingerprint                     |                               |               |
+  |                    | MqttHost                            |                               |               |
+  |                    | MqttKeepAlive                       |                               |               |
+  |                    | MqttPassword                        |                               |               |
+  |                    | MqttPort                            |                               |               |
+  |                    | MqttRetry                           |                               |               |
+  |                    | MqttUser                            |                               |               |
+  |                    | MqttTimeout                         |                               |               |
+  |                    | MqttWifiTimeout                     |                               |               |
+  |                    | PowerRetain                         |                               |               |
+  |                    | Prefix<x\>                          |                               |               |
+  |                    | SensorRetain                        |                               |               |
+  |                    | StateRetain                         |                               |               |
+  |                    | StateText<x\>                       |                               |               |
+  |                    | StatusRetain                        |                               |               |
+  |                    | SwitchRetain                        |                               |               |
+  |                    | SwitchTopic                         |                               |               |
+  |                    | TelePeriod                          |                               |               |
+  |                    | Topic                               |                               |               |
+  | **Rules**          | CalcRes                             | *Add<x\>*                     |               |
+  |                    | Mem<x\>                             | *Event*                       |               |
+  |                    | Rule<x\>                            | *Mult<x\>*                    |               |
+  |                    | Script                              | *RuleTimer<x\>*               |               |
+  |                    |                                     | *Scale<x\>*                   |               |
+  |                    |                                     | *Sub<x\>*                     |               |
+  |                    |                                     | *Var<x\>*                     |               |
+  | **Telegram**       | TmState                             |                               |               |
+  | **Timer**          | Latitude                            |                               |               |
+  |                    | Longitude                           |                               |               |
+  |                    | Timers                              |                               |               |
+  |                    | Timer<x\>                           |                               |               |
+  | **Sensor**         | Adc                                 | *Bh1750MTime<x\>*             |               |
+  |                    | AdcParam                            | *GlobalHum*                   |               |
+  |                    | Altitude                            | *GlobalTemp*                  |               |
+  |                    | AmpRes                              | *Sensor27*                    |               |
+  |                    | AS3935AutoNF                        | *Sensor50*                    |               |
+  |                    | AS3935AutoDisturber                 | *Sensor52*                    |               |
+  |                    | AS3935AutoNFMax                     | *Sensor53*                    |               |
+  |                    | AS3935MQTTEvent                     | *Sensor60<sup>1</sup>*        |               |
+  |                    | AS3935NFTime                        | *Sensor34 1,Sensor34 2*       |               |
+  |                    | AS3935NoIrqEvent                    |                               |               |
+  |                    | AS3935DistTime                      |                               |               |
+  |                    | AS3935SetMinStage                   |                               |               |
+  |                    | Bh1750Resolution<x\>                |                               |               |
+  |                    | Counter<x\>                         |                               |               |
+  |                    | CounterDebounce                     |                               |               |
+  |                    | CounterDebounceLow                  |                               |               |
+  |                    | CounterDebounceHigh                 |                               |               |
+  |                    | CounterType<x\>                     |                               |               |
+  |                    | EnergyRes                           |                               |               |
+  |                    | HotPlug                             |                               |               |
+  |                    | HumOffset                           |                               |               |
+  |                    | HumRes                              |                               |               |
+  |                    | NPCLRes                             |                               |               |
+  |                    | NPIONRes                            |                               |               |
+  |                    | NPPHRes                             |                               |               |
+  |                    | NPResult                            |                               |               |
+  |                    | NPSetOption<x\>                     |                               |               |
+  |                    | NPTelePeriod                        |                               |               |
+  |                    | PressRes                            |                               |               |
+  |                    | OT_Flags                            |                               |               |
+  |                    | OT_Save_Setpoints                   |                               |               |
+  |                    | OT_TBoiler                          |                               |               |
+  |                    | OT_TWater                           |                               |               |
+  |                    | Sensor10                            |                               |               |
+  |                    | Sensor114                           |                               |               |
+  |                    | Sensor116                           |                               |               |
+  |                    | Sensor13                            |                               |               |
+  |                    | Sensor15                            |                               |               |
+  |                    | Sensor18                            |                               |               |
+  |                    | Sensor20                            |                               |               |
+  |                    | Sensor29                            |                               |               |
+  |                    | Sensor34                            |                               |               |
+  |                    | Sensor40                            |                               |               |
+  |                    | Sensor68                            |                               |               |
+  |                    | Sensor96                            |                               |               |
+  |                    | Shift595DeviceCount                 |                               |               |
+  |                    | SpeedUnit                           |                               |               |
+  |                    | TempRes                             |                               |               |
+  |                    | TempOffset                          |                               |               |
+  |                    | VoltRes                             |                               |               |
+  |                    | WattRes                             |                               |               |
+  |                    | WeightRes                           |                               |               |
+  |                    | Wiper<x\>                           |                               |               |
+  | **Power**          | CurrentCal                          | *ModuleAddress*               |               |
+  |                    | CurrentHigh                         | *Status8*                     |               |
+  |                    | CurrentLow                          | *Status9*                     |               |
+  |                    | CurrentSet<x\>                      |                               |               |
+  |                    | EnergyCols                          |                               |               |
+  |                    | EnergyDisplay                       |                               |               |
+  |                    | EnergyExport                        |                               |               |
+  |                    | EnergyExportActive                  |                               |               |
+  |                    | EnergyToday                         |                               |               |
+  |                    | EnergyTotal                         |                               |               |
+  |                    | EnergyUsage                         |                               |               |
+  |                    | EnergyYesterday                     |                               |               |
+  |                    | FreqRes                             |                               |               |
+  |                    | FrequencyCal                        |                               |               |
+  |                    | FrequencySet                        |                               |               |
+  |                    | MaxEnergy                           |                               |               |
+  |                    | MaxEnergyStart                      |                               |               |
+  |                    | MaxPower                            |                               |               |
+  |                    | MaxPowerHold                        |                               |               |
+  |                    | MaxPowerWindow                      |                               |               |
+  |                    | PowerCal                            |                               |               |
+  |                    | PowerDelta                          |                               |               |
+  |                    | PowerHigh                           |                               |               |
+  |                    | PowerLow                            |                               |               |
+  |                    | PowerSet<x\>                        |                               |               |
+  |                    | Sensor54                            |                               |               |
+  |                    | SSPMDisplay<sup>2</sup>             |                               |               |
+  |                    | SSPMDump<sup>2</sup>                |                               |               |
+  |                    | SSPMEnergyTotal<x\><sup>2</sup>     |                               |               |
+  |                    | SSPMEnergyYesterday<x\><sup>2</sup> |                               |               |
+  |                    | Tariff<x\>                          |                               |               |
+  |                    | VoltageCal                          |                               |               |
+  |                    | VoltageHigh                         |                               |               |
+  |                    | VoltageLow                          |                               |               |
+  |                    | VoltageSet<x\>                      |                               |               |
+  | **Usf**            | UfsFTP                              |                               | `UfsType`     |
+  |                    |                                     |                               | `UfsSize`     |
+  |                    |                                     |                               | `UfsFree`     |
+  |                    |                                     |                               | `UfsDelete`   |
+  |                    |                                     |                               | `UfsRename`   |
+  |                    |                                     |                               | `UfsRun`      |
+  |                    |                                     |                               | `UfsServe`    |
+  | **Light**          | BriMin                              | *Dali\**                      | `Color<x>`    |
+  |                    | BriPreset                           | *Channel<x\>*                 | `Dimmer`      |
+  |                    | DaliGroupSliders                    | *CT*                          |               |
+  |                    | DaliLight                           | *CTRange*                     |               |
+  |                    | DaliNoBS                            | *HsbColor*                    |               |
+  |                    | DaliWeb                             | *Led<x\>*                     |               |
+  |                    | DimmerRange                         | *Palette*                     |               |
+  |                    | DimmerStep                          | *White*                       |               |
+  |                    | Fade                                | *VirtualCT*                   |               |
+  |                    | LedTable                            |                               |               |
+  |                    | Pixels                              |                               |               |
+  |                    | PixelType                           |                               |               |
+  |                    | PWMDimmerPWMs                       |                               |               |
+  |                    | RGBWWTable                          |                               |               |
+  |                    | Rotation                            |                               |               |
+  |                    | Scheme                              |                               |               |
+  |                    | ShdLeadingEdge                      |                               |               |
+  |                    | ShdWarmupBrightness                 |                               |               |
+  |                    | ShdWarmupTime                       |                               |               |
+  |                    | Speed                               |                               |               |
+  |                    | StepPixels                          |                               |               |
+  |                    | Wakeup                              |                               |               |
+  |                    | WakeupDuration                      |                               |               |
+  |                    | Width                               |                               |               |
+  |                    | ZCDimmerSet                         |                               |               |
+  | **RF**             | RfProtocol                          | *RfRaw*                       | `RfCode`      |
+  |                    | RfTimeOut                           |                               | `RfHigh`      |
+  |                    |                                     |                               | `RfHost`      |
+  |                    |                                     |                               | `RfKey<x>`    |
+  |                    |                                     |                               | `RfLow`       |
+  |                    |                                     |                               | `RfSync`      |
+  | **IR**             |                                     | *IRsend<x\>*                  |               |
+  |                    |                                     | *IRhvac*                      |               |
+  | **SetOption**      | SetOption<x\>                       |                               |               |
+  | **Serial**         | Baudrate                            | *SerialSend<x\>*              |               |
+  |                    | HVACModbus                          | *SSerialSend<x\><sup>4</sup>* |               |
+  |                    | ModbusBaudrate                      | *TCPStart*                    |               |
+  |                    | ModbusSerialConfig                  | *TuyaSend<x\>*                |               |
+  |                    | SBaudrate                           |                               |               |
+  |                    | SerialConfig                        |                               |               |
+  |                    | SerialDelimiter                     |                               |               |
+  |                    | SSerialConfig                       |                               |               |
+  |                    | SSerialMode                         |                               |               |
+  |                    | SSerialSend9                        |                               |               |
+  |                    | TCPBaudrate                         |                               |               |
+  |                    | TCPConfig                           |                               |               |
+  | **Domoticz**       | DomoticzIdx<x\>                     |                               |               |
+  |                    | DomoticzKeyIdx<x\>                  |                               |               |
+  |                    | DomoticzSensorIdx<x\>               |                               |               |
+  |                    | DomoticzSwitchIdx<x\>               |                               |               |
+  |                    | DomoticzUpdateTimer                 |                               |               |
+  | **KNX**            | KNX_ENABLED                         | *KnxTx_Cmnd<x\>*              | `KNX_PA`      |
+  |                    | KNX_ENHANCED                        | *KnxTx_Val<x\>*               | `KNX_GA<x>`   |
+  |                    |                                     |                               | `KNX_CB<x>`   |
+  | **Display**        | DisplayAddress                      | *Display*                     |               |
+  |                    | DisplayDimmer                       | *DisplayText*                 |               |
+  |                    | DisplayILIMode                      |                               |               |
+  |                    | DisplayInvert                       |                               |               |
+  |                    | DisplayMode                         |                               |               |
+  |                    | DisplayModel                        |                               |               |
+  |                    | DisplayRefresh                      |                               |               |
+  |                    | DisplaySize                         |                               |               |
+  |                    | DisplayType                         |                               |               |
+  |                    | DisplayRotate                       |                               |               |
+  |                    | DisplayCols                         |                               |               |
+  |                    | DisplayRows                         |                               |               |
+  |                    | DisplayFont                         |                               |               |
+  |                    | DisplayWidth                        |                               |               |
+  |                    | DisplayHeight                       |                               |               |
+  |                    | DspLine<x\>                         |                               |               |
+  |                    | DspSpeed                            |                               |               |
+  | **Shutter**        | KeeloqSet                           | *ShutterClose<x\>*            |               |
+  |                    | ShutterButton<x\>                   | *ShutterOpen<x\>*             |               |
+  |                    | ShutterCalibration<x\>              | *ShutterSetClose<x\>*         |               |
+  |                    | ShutterCloseDuration<x\>            | *ShutterStop<x\>*             |               |
+  |                    | ShutterCloseEndStopTime<x\>         | *ShutterStopClose<x\>*        |               |
+  |                    | ShutterEnableEndStopTime<x\>        | *ShutterStopOpen<x\>*         |               |
+  |                    | ShutterFrequency<x\>                | *ShutterStopPosition<x\>*     |               |
+  |                    | ShutterInvert<x\>                   | *ShutterStopToggle<x\>*       |               |
+  |                    | ShutterInvertWebButtons<x\>         | *ShutterStopToggleDir<x\>*    |               |
+  |                    | ShutterLock<x\>                     | *ShutterToggle<x\>*           |               |
+  |                    | ShutterMode<x\>                     | *ShutterToggleDir<x\>*        |               |
+  |                    | ShutterMotorDelay<x\>               |                               |               |
+  |                    | ShutterMotorStop                    |                               |               |
+  |                    | ShutterOpenDuration<x\>             |                               |               |
+  |                    | ShutterOpenEndStopTime<x\>          |                               |               |
+  |                    | ShutterPosition<x\>                 |                               |               |
+  |                    | ShutterPWMRange<x\>                 |                               |               |
+  |                    | ShutterRelay<x\>                    |                               |               |
+  |                    | ShutterSetHalfway<x\>               |                               |               |
+  |                    | ShutterSetPosition<x\>              |                               |               |
+  |                    | ShutterStopRelay<x\>                |                               |               |
+  |                    | ShutterTiltConfig<x\>               |                               |               |
+  | **Telegram**       | TmChatId                            | *TmPoll*                      |               |
+  |                    | TmFingerprint                       | *TmSend*                      |               |
+  |                    | TmState                             |                               |               |
+  |                    | TmToken                             |                               |               |
+  | **Zigbee**         | BatteryPercentage                   | *ZbBind*                      |               |
+  |                    | ZbConfig                            | *ZbForget*                    |               |
+  |                    |                                     | *ZbLight*                     |               |
+  |                    |                                     | *ZbName*                      |               |
+  |                    |                                     | *ZbPermitJoin*                |               |
+  |                    |                                     | *ZbPing*                      |               |
+  |                    |                                     | *ZbSend*                      |               |
+  |                    |                                     | *ZbStatus<x\>*                |               |
+  |                    |                                     | *ZbUnbind*                    |               |
+  | **Bluetooth**      |                                     | *- all -*                     |               |
+  | **Stepper Motors** |                                     | *- all -*                     |               |
+  | **MP3 Player**     |                                     | *- all -*                     |               |
+  | **Hdmi**           | HdmiAddr                            |                               |               |
+  |                    | HdmiType                            |                               |               |
 
   > **Notes**  
   <sup>1</sup> `Sensor60 13` sets the latitude/longitude, use `Latitude` and `Logitude` command instead.  
   <sup>2</sup> ESP32 only
+  <sup>3</sup> Older Tasmota versions are also supported by **decode-config**; for those, the historic command names are generated instead of the current ones, e.g. `Address<x>`, `Cols`, `Dimmer`, `Font`, `Mode`, `Model`, `Refresh`, `Rotate`, `Rows`, `Size` (Display), `DzIdx<x>`, `DzKeyIdx<x>`, `DzSensorIdx<x>`, `DzSwitchIdx<x>`, `DzUpdateTimer` (Domoticz), `EnergyReset<x>`, `SavePower`, `SavePowerHold`, `SavePowerWindow` (Power).  
+  <sup>4</sup> `SSerialSend9` is generated; all other `SSerialSend<x>` are ad hoc.
 </details>
 
 ## Program return codes
